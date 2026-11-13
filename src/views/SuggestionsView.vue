@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useSuggestionsStore } from '@/stores/suggestions';
 import AddToShelfModal from '@/components/AddToShelfModal.vue';
 import type { SuggestedMedia } from '@/types';
 import {
   Sparkles,
-  BookOpen,
   Film,
   CheckCircle2,
   AlertCircle,
@@ -14,13 +13,12 @@ import {
   Loader2,
   X,
   CheckSquare,
-  Square,
   Info,
 } from 'lucide-vue-next';
 
 const suggestionsStore = useSuggestionsStore();
 
-const selectedType = ref<'book' | 'movie'>('book');
+const selectedType = 'movie' as const;
 const promptText = ref('');
 const useHistory = ref(true);
 const selectedIds = ref<string[]>([]);
@@ -44,14 +42,7 @@ const isAllAvailableSelected = computed(() => {
 });
 
 onMounted(async () => {
-  await suggestionsStore.loadLatest(selectedType.value);
-});
-
-// Changing type switches view and reloads
-watch(selectedType, async (newType) => {
-  selectedIds.value = [];
-  toastMessage.value = null;
-  await suggestionsStore.loadLatest(newType);
+  await suggestionsStore.loadLatest('movie');
 });
 
 function toggleSelectItem(id: string) {
@@ -91,11 +82,11 @@ async function executeGenerate() {
   toastMessage.value = null;
 
   try {
-    await suggestionsStore.generate(selectedType.value, promptText.value.trim(), useHistory.value);
+    await suggestionsStore.generate('movie', promptText.value.trim(), useHistory.value);
     promptText.value = '';
     toastMessage.value = {
       type: 'success',
-      text: 'Novas sugestões geradas com sucesso pela IA!',
+      text: 'Novas sugestões de filmes geradas com sucesso pela IA!',
     };
   } catch (err: any) {
     toastMessage.value = {
@@ -128,12 +119,12 @@ async function handleConfirmModal(status: string) {
     try {
       const updated = await suggestionsStore.importSingleItem(item.id, status);
       closeModal();
-      const shelfPath = selectedType.value === 'book' ? `/livros/${updated.mediable_id}` : `/filmes/${updated.mediable_id}`;
+      const shelfPath = `/filmes/${updated.mediable_id}`;
       toastMessage.value = {
         type: 'success',
-        text: `«${item.title}» adicionado à estante com sucesso!`,
+        text: `«${item.title}» adicionado aos filmes com sucesso!`,
         link: shelfPath,
-        linkText: 'Ver na Estante',
+        linkText: 'Ver nos Filmes',
       };
       // Remove from batch selection if it was selected
       const idx = selectedIds.value.indexOf(item.id);
@@ -153,16 +144,16 @@ async function handleConfirmModal(status: string) {
       closeModal();
       clearSelection();
 
-      let msg = `${res.created_count} ${selectedType.value === 'book' ? 'livro(s)' : 'filme(s)'} adicionado(s) à estante!`;
+      let msg = `${res.created_count} filme(s) adicionado(s) com sucesso!`;
       if (res.skipped_count > 0) {
-        msg += ` (${res.skipped_count} já estavam na estante e foram ignorados).`;
+        msg += ` (${res.skipped_count} já estavam catalogados e foram ignorados).`;
       }
 
       toastMessage.value = {
         type: 'success',
         text: msg,
-        link: selectedType.value === 'book' ? '/estante' : '/filmes',
-        linkText: 'Abrir Estante',
+        link: '/filmes',
+        linkText: 'Abrir Filmes',
       };
     } catch (err: any) {
       toastMessage.value = {
@@ -175,13 +166,10 @@ async function handleConfirmModal(status: string) {
 
 function getStatusBadgeClass(status: string): string {
   switch (status) {
-    case 'read':
     case 'watched':
       return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40';
-    case 'reading':
     case 'watching':
       return 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-800/40';
-    case 'want_to_read':
     case 'want_to_watch':
       return 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800/40';
     default:
@@ -191,12 +179,6 @@ function getStatusBadgeClass(status: string): string {
 
 function getStatusLabel(status: string): string {
   switch (status) {
-    case 'read':
-      return 'Lido';
-    case 'reading':
-      return 'Lendo';
-    case 'want_to_read':
-      return 'Quero ler';
     case 'watched':
       return 'Assistido';
     case 'watching':
@@ -267,7 +249,7 @@ function formatDate(isoDate: string): string {
             class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer"
           >
             <CheckSquare class="w-4 h-4" />
-            Adicionar à estante
+            Adicionar aos filmes
           </button>
         </div>
       </div>
@@ -286,38 +268,14 @@ function formatDate(isoDate: string): string {
             </h1>
           </div>
           <p class="text-xs text-slate-500 dark:text-[#94a3b8] mt-1">
-            Recomendações inteligentes baseadas nas suas avaliações e lista de desejos.
+            Recomendações inteligentes baseadas nas suas avaliações de filmes e lista de desejos.
           </p>
         </div>
 
-        <!-- Type Selector (Livros / Filmes) -->
-        <div class="flex items-center bg-slate-100 dark:bg-[#1e293b] p-1 rounded-xl">
-          <button
-            type="button"
-            @click="selectedType = 'book'"
-            class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer"
-            :class="[
-              selectedType === 'book'
-                ? 'bg-white dark:bg-[#131b2e] text-emerald-600 dark:text-emerald-400 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            ]"
-          >
-            <BookOpen class="w-4 h-4" />
-            Livros
-          </button>
-          <button
-            type="button"
-            @click="selectedType = 'movie'"
-            class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer"
-            :class="[
-              selectedType === 'movie'
-                ? 'bg-white dark:bg-[#131b2e] text-emerald-600 dark:text-emerald-400 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            ]"
-          >
-            <Film class="w-4 h-4" />
-            Filmes
-          </button>
+        <!-- Media Badge Indicator -->
+        <div class="flex items-center gap-2 px-3 py-1.5 bg-slate-100 dark:bg-[#1e293b] rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300">
+          <Film class="w-4 h-4 text-emerald-500" />
+          <span>Filmes</span>
         </div>
       </div>
 
@@ -342,7 +300,7 @@ function formatDate(isoDate: string): string {
             </select>
             <span class="text-[11px] text-slate-500 dark:text-[#94a3b8]">
               {{ useHistory
-                ? 'A IA prioriza estilos, notas e criadores que você mais gostou na sua estante.'
+                ? 'A IA prioriza gêneros, diretores e notas que você mais gostou nos seus filmes.'
                 : 'A IA traz recomendações inovadoras e diversificadas sem viés do seu perfil anterior.'
               }}
             </span>
@@ -351,16 +309,16 @@ function formatDate(isoDate: string): string {
 
         <div>
           <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-            O que você gostaria de {{ selectedType === 'book' ? 'ler' : 'assistir' }}?
+            O que você gostaria de assistir?
             <span class="text-slate-400 dark:text-slate-500 font-normal">
-              (pode ser específico ou vago, ex: "ficção científica instigante" ou "um romance leve de fim de semana")
+              (pode ser específico ou vago, ex: "ficção científica instigante" ou "um filme de suspense leve")
             </span>
           </label>
           <textarea
             v-model="promptText"
             rows="3"
             maxlength="1000"
-            :placeholder="selectedType === 'book' ? 'Ex: Quero um suspense psicológico intrigante com reviravoltas ou fantasia medieval sombria...' : 'Ex: Quero um filme de investigação criminal envolvente ou uma comédia dramática para relaxar...'"
+            placeholder="Ex: Quero um filme de investigação criminal envolvente ou uma comédia dramática para relaxar..."
             class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-[#31394d] bg-white dark:bg-[#131b2e] text-slate-900 dark:text-[#f8fafc] focus:ring-2 focus:ring-emerald-500 focus:outline-none placeholder-slate-400 dark:placeholder-slate-500"
           ></textarea>
         </div>
@@ -370,7 +328,7 @@ function formatDate(isoDate: string): string {
             <Info class="w-4 h-4 text-slate-400 shrink-0" />
             <span>
               {{ useHistory
-                ? 'O histórico da sua estante é usado para personalizar as recomendações.'
+                ? 'O histórico das suas avaliações de filmes é usado para personalizar as recomendações.'
                 : 'Modo exploração: gerando sugestões livres sem viés das suas avaliações.'
               }}
             </span>
@@ -501,10 +459,10 @@ function formatDate(isoDate: string): string {
                   <!-- Link if already in shelf -->
                   <RouterLink
                     v-if="item.status !== 'suggested' && item.mediable_id"
-                    :to="selectedType === 'book' ? `/livros/${item.mediable_id}` : `/filmes/${item.mediable_id}`"
+                    :to="`/filmes/${item.mediable_id}`"
                     class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
                   >
-                    <span>Ver na Estante</span>
+                    <span>Ver nos Filmes</span>
                     <ExternalLink class="w-3.5 h-3.5" />
                   </RouterLink>
 
@@ -515,7 +473,7 @@ function formatDate(isoDate: string): string {
                     @click="openSingleItemModal(item)"
                     class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                   >
-                    Adicionar à estante
+                    Adicionar aos filmes
                   </button>
                 </div>
               </div>
@@ -548,17 +506,17 @@ function formatDate(isoDate: string): string {
         <Sparkles class="w-6 h-6" />
       </div>
       <h3 class="text-base font-bold text-slate-900 dark:text-[#f8fafc]">
-        Nenhuma sugestão de {{ selectedType === 'book' ? 'livros' : 'filmes' }} encontrada
+        Nenhuma sugestão de filmes encontrada
       </h3>
       <p class="text-xs text-slate-500 dark:text-[#94a3b8] max-w-md mx-auto">
-        Digite o que você tem interesse em ler ou assistir no campo acima e clique em "Gerar sugestões". A IA analisará suas avaliações anteriores para sugerir obras sob medida!
+        Digite o que você tem interesse em assistir no campo acima e clique em "Gerar sugestões". A IA analisará suas avaliações anteriores para sugerir filmes sob medida!
       </p>
     </div>
 
     <!-- Reusable AddToShelfModal -->
     <AddToShelfModal
       :is-open="isModalOpen"
-      :media-type="selectedType"
+      media-type="movie"
       :target-title="modalTargetItem?.title || ''"
       :count="modalTargetItem ? 1 : selectedIds.length"
       :loading="suggestionsStore.importing"
@@ -584,7 +542,7 @@ function formatDate(isoDate: string): string {
               Substituir sugestões atuais?
             </h3>
             <p class="text-xs text-slate-500 dark:text-[#94a3b8] leading-relaxed">
-              Você já possui uma lista de sugestões de {{ selectedType === 'book' ? 'livros' : 'filmes' }}. Ao confirmar, a lista anterior será substituída pelas novas recomendações da IA.
+              Você já possui uma lista de sugestões de filmes. Ao confirmar, a lista anterior será substituída pelas novas recomendações da IA.
             </p>
           </div>
         </div>
