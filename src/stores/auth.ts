@@ -59,6 +59,18 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function refreshToken() {
+    if (!token.value) return null;
+    try {
+      const data = await authApi.refresh();
+      setAuthData(data.user, data.token);
+      return data;
+    } catch {
+      clearAuthData();
+      return null;
+    }
+  }
+
   async function fetchMe() {
     if (!token.value) return null;
     try {
@@ -106,6 +118,7 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     login,
     register,
+    refreshToken,
     logout,
     fetchMe,
     updateProfile,

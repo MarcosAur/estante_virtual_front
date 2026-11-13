@@ -8,7 +8,12 @@ export const authApi = {
   },
 
   async login(data: { email: string; password: string }) {
-    const res = await apiClient.post<{ user: User; token: string }>('/auth/login', data);
+    const res = await apiClient.post<{ user: User; token: string; expires_in?: number }>('/auth/login', data);
+    return res.data;
+  },
+
+  async refresh() {
+    const res = await apiClient.post<{ user: User; token: string; expires_in: number }>('/auth/refresh');
     return res.data;
   },
 

@@ -1,19 +1,28 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { useRouter, RouterLink } from 'vue-router';
+import { ref, onMounted } from 'vue';
+import { useRouter, useRoute, RouterLink } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { BookOpen } from 'lucide-vue-next';
 
 const authStore = useAuthStore();
 const router = useRouter();
+const route = useRoute();
 const allowRegistration = import.meta.env.VITE_ENABLE_REGISTER !== 'false';
 
 const email = ref('');
 const password = ref('');
 const error = ref('');
+const sessionExpired = ref(false);
+
+onMounted(() => {
+  if (route.query.session_expired === '1') {
+    sessionExpired.value = true;
+  }
+});
 
 async function handleSubmit() {
   error.value = '';
+  sessionExpired.value = false;
   try {
     await authStore.login({ email: email.value, password: password.value });
     router.push('/');
@@ -42,6 +51,10 @@ async function handleSubmit() {
     <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
       <div class="bg-white dark:bg-[#131b2e] py-8 px-6 shadow-md rounded-2xl border border-[#e2e8f0] dark:border-[#1e293b] sm:px-10 transition-colors duration-200">
         <form class="space-y-5" @submit.prevent="handleSubmit">
+          <div v-if="sessionExpired" class="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 text-amber-800 dark:text-amber-200 text-sm rounded-lg">
+            Sua sessão expirou após um período de inatividade. Por favor, faça login novamente.
+          </div>
+
           <div v-if="error" class="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-sm rounded-lg">
             {{ error }}
           </div>

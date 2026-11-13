@@ -23,7 +23,7 @@ apiClient.interceptors.response.use(
       localStorage.removeItem('auth_token');
       localStorage.removeItem('auth_user');
       if (window.location.pathname !== '/login' && window.location.pathname !== '/registro') {
-        window.location.href = '/login';
+        window.location.href = '/login?session_expired=1';
       }
     }
     return Promise.reject(error);
