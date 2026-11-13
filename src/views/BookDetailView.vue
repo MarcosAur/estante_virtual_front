@@ -386,8 +386,11 @@ async function handleDeleteBook() {
           </h3>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Sua Avaliação (1 a 5 estrelas)</label>
-            <StarRating v-model="reviewRating" size="lg" />
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Sua Avaliação (0,5 a 5 estrelas)</label>
+            <div class="flex items-center gap-3">
+              <StarRating v-model="reviewRating" size="lg" :show-score="false" />
+              <span class="text-lg font-bold text-slate-900 dark:text-[#f8fafc]">{{ reviewRating.toFixed(1) }} <span class="text-sm font-normal text-slate-400">/ 5.0</span></span>
+            </div>
           </div>
 
           <div>

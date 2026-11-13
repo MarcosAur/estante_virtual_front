@@ -330,7 +330,7 @@ const formattedRuntime = computed(() => {
         <!-- Display Existing Review -->
         <div v-if="movie.review && !isWritingReview" class="space-y-4">
           <div class="flex items-center gap-3">
-            <StarRating :model-value="movie.review.rating" readonly size="lg" />
+            <StarRating :model-value="movie.review.rating" readonly size="lg" :show-score="false" />
             <span class="text-lg font-bold text-slate-900 dark:text-[#f8fafc]">
               {{ movie.review.rating.toFixed(1) }} <span class="text-sm font-normal text-slate-400">/ 5.0</span>
             </span>
@@ -381,8 +381,8 @@ const formattedRuntime = computed(() => {
           <div>
             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">Sua Nota</label>
             <div class="flex items-center gap-3">
-              <StarRating v-model="reviewRating" size="lg" />
-              <span class="text-lg font-bold text-slate-900 dark:text-[#f8fafc]">{{ reviewRating.toFixed(1) }}</span>
+              <StarRating v-model="reviewRating" size="lg" :show-score="false" />
+              <span class="text-lg font-bold text-slate-900 dark:text-[#f8fafc]">{{ reviewRating.toFixed(1) }} <span class="text-sm font-normal text-slate-400">/ 5.0</span></span>
             </div>
           </div>
 
