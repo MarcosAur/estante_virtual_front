@@ -26,6 +26,7 @@ export const useSuggestionsStore = defineStore('suggestions', () => {
     error.value = null;
     try {
       const data = await suggestionsApi.getLatest(type);
+      currentType.value = type;
       if (type === 'book') {
         bookSuggestion.value = data;
       } else {
@@ -38,7 +39,12 @@ export const useSuggestionsStore = defineStore('suggestions', () => {
     }
   }
 
-  async function generate(type: 'book' | 'movie', prompt: string, useHistory = true) {
+  async function generate(
+    type: 'book' | 'movie',
+    prompt: string,
+    useHistory = true,
+    streamingServices: string[] = []
+  ) {
     generating.value = true;
     error.value = null;
     try {
@@ -46,7 +52,9 @@ export const useSuggestionsStore = defineStore('suggestions', () => {
         type,
         prompt,
         use_history: useHistory,
+        streaming_services: streamingServices,
       });
+      currentType.value = type;
       if (type === 'book') {
         bookSuggestion.value = data;
       } else {
@@ -59,6 +67,28 @@ export const useSuggestionsStore = defineStore('suggestions', () => {
       throw new Error(msg);
     } finally {
       generating.value = false;
+    }
+  }
+
+  async function rejectSingleItem(id: string) {
+    error.value = null;
+    try {
+      await suggestionsApi.rejectItem(id);
+      removeItemFromState(id);
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Erro ao rejeitar item.';
+      error.value = msg;
+      throw new Error(msg);
+    }
+  }
+
+  function removeItemFromState(id: string) {
+    const targetSuggestion = currentType.value === 'book' ? bookSuggestion.value : movieSuggestion.value;
+    if (!targetSuggestion || !targetSuggestion.media) return;
+
+    const idx = targetSuggestion.media.findIndex((m) => m.id === id);
+    if (idx !== -1) {
+      targetSuggestion.media.splice(idx, 1);
     }
   }
 
@@ -136,6 +166,7 @@ export const useSuggestionsStore = defineStore('suggestions', () => {
     loadLatest,
     generate,
     importSingleItem,
+    rejectSingleItem,
     importBatch,
     reset,
   };

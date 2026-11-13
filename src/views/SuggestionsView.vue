@@ -14,6 +14,9 @@ import {
   X,
   CheckSquare,
   Info,
+  Tv,
+  XCircle,
+  RefreshCw,
 } from 'lucide-vue-next';
 
 const suggestionsStore = useSuggestionsStore();
@@ -21,6 +24,27 @@ const suggestionsStore = useSuggestionsStore();
 const selectedType = 'movie' as const;
 const promptText = ref('');
 const useHistory = ref(true);
+const selectedStreamings = ref<string[]>([]);
+const rejectingId = ref<string | null>(null);
+
+const availableStreamingServices = [
+  'Netflix',
+  'Prime Video',
+  'Disney+',
+  'Max',
+  'Apple TV+',
+  'Paramount+',
+  'Globoplay',
+];
+
+function toggleStreaming(service: string) {
+  const idx = selectedStreamings.value.indexOf(service);
+  if (idx > -1) {
+    selectedStreamings.value.splice(idx, 1);
+  } else {
+    selectedStreamings.value.push(service);
+  }
+}
 const selectedIds = ref<string[]>([]);
 const toastMessage = ref<{ type: 'success' | 'error'; text: string; link?: string; linkText?: string } | null>(null);
 
@@ -43,7 +67,34 @@ const isAllAvailableSelected = computed(() => {
 
 onMounted(async () => {
   await suggestionsStore.loadLatest('movie');
+  if (currentSuggestion.value) {
+    if (typeof currentSuggestion.value.use_history === 'boolean') {
+      useHistory.value = currentSuggestion.value.use_history;
+    }
+    if (currentSuggestion.value.streaming_services && currentSuggestion.value.streaming_services.length > 0) {
+      selectedStreamings.value = [...currentSuggestion.value.streaming_services];
+    }
+  }
 });
+
+function handleRegenerate() {
+  if (!currentSuggestion.value || suggestionsStore.generating) return;
+
+  promptText.value = currentSuggestion.value.prompt || '';
+  if (typeof currentSuggestion.value.use_history === 'boolean') {
+    useHistory.value = currentSuggestion.value.use_history;
+  }
+  if (currentSuggestion.value.streaming_services) {
+    selectedStreamings.value = [...currentSuggestion.value.streaming_services];
+  }
+
+  if (currentSuggestion.value.media && currentSuggestion.value.media.length > 0) {
+    isConfirmModalOpen.value = true;
+    return;
+  }
+
+  executeGenerate();
+}
 
 function toggleSelectItem(id: string) {
   const idx = selectedIds.value.indexOf(id);
@@ -82,7 +133,12 @@ async function executeGenerate() {
   toastMessage.value = null;
 
   try {
-    await suggestionsStore.generate('movie', promptText.value.trim(), useHistory.value);
+    await suggestionsStore.generate(
+      'movie',
+      promptText.value.trim(),
+      useHistory.value,
+      selectedStreamings.value
+    );
     promptText.value = '';
     toastMessage.value = {
       type: 'success',
@@ -93,6 +149,27 @@ async function executeGenerate() {
       type: 'error',
       text: err.message || 'Erro ao gerar sugestões.',
     };
+  }
+}
+
+async function handleRejectItem(item: SuggestedMedia) {
+  rejectingId.value = item.id;
+  try {
+    await suggestionsStore.rejectSingleItem(item.id);
+    const idx = selectedIds.value.indexOf(item.id);
+    if (idx > -1) selectedIds.value.splice(idx, 1);
+
+    toastMessage.value = {
+      type: 'success',
+      text: `«${item.title}» rejeitado e adicionado ao cache para não ser sugerido novamente.`,
+    };
+  } catch (err: any) {
+    toastMessage.value = {
+      type: 'error',
+      text: err.message || 'Erro ao rejeitar filme.',
+    };
+  } finally {
+    rejectingId.value = null;
   }
 }
 
@@ -307,6 +384,46 @@ function formatDate(isoDate: string): string {
           </div>
         </div>
 
+        <!-- Streaming Services Selection (Multi-select) -->
+        <div class="space-y-1.5">
+          <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <Tv class="w-3.5 h-3.5 text-emerald-500" />
+            <span>Serviços de streaming (onde assistir)</span>
+            <span class="text-slate-400 dark:text-slate-500 font-normal">
+              — selecione um ou mais para filtrar pelo catálogo
+            </span>
+          </label>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              v-for="service in availableStreamingServices"
+              :key="service"
+              type="button"
+              @click="toggleStreaming(service)"
+              class="px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer flex items-center gap-1.5"
+              :class="[
+                selectedStreamings.includes(service)
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-500 ring-1 ring-emerald-500/30'
+                  : 'bg-white dark:bg-[#131b2e] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#31394d] hover:border-slate-300 dark:hover:border-slate-600'
+              ]"
+            >
+              <CheckCircle2
+                v-if="selectedStreamings.includes(service)"
+                class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
+              />
+              <span v-else class="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+              {{ service }}
+            </button>
+            <button
+              v-if="selectedStreamings.length > 0"
+              type="button"
+              @click="selectedStreamings = []"
+              class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline ml-1 cursor-pointer"
+            >
+              Limpar filtros
+            </button>
+          </div>
+        </div>
+
         <div>
           <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
             O que você gostaria de assistir?
@@ -390,12 +507,26 @@ function formatDate(isoDate: string): string {
     <div v-else-if="currentSuggestion && currentSuggestion.media.length > 0" class="space-y-4">
       <!-- Metadata banner -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-slate-500 dark:text-[#94a3b8] px-1 gap-2">
-        <div>
+        <div class="flex flex-wrap items-center gap-1.5">
           <span>Última sugestão gerada em <strong>{{ formatDate(currentSuggestion.created_at) }}</strong></span>
           <span class="mx-1">•</span>
           <span>Pedido: <em class="text-slate-700 dark:text-slate-300">«{{ currentSuggestion.prompt }}»</em></span>
+          <template v-if="currentSuggestion.streaming_services && currentSuggestion.streaming_services.length > 0">
+            <span class="mx-1">•</span>
+            <span>Streamings: <strong class="text-emerald-600 dark:text-emerald-400">{{ currentSuggestion.streaming_services.join(', ') }}</strong></span>
+          </template>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            @click="handleRegenerate"
+            :disabled="suggestionsStore.generating"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-xs font-semibold rounded-xl border border-emerald-200 dark:border-emerald-800/40 transition-colors cursor-pointer disabled:opacity-50"
+            title="Gerar novamente com as mesmas configurações da última execução"
+          >
+            <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': suggestionsStore.generating }" />
+            <span>Gerar novamente com as mesmas configurações</span>
+          </button>
           <button
             type="button"
             @click="selectAllAvailable"
@@ -466,15 +597,27 @@ function formatDate(isoDate: string): string {
                     <ExternalLink class="w-3.5 h-3.5" />
                   </RouterLink>
 
-                  <!-- Individual Add Button if still suggested -->
-                  <button
-                    v-else-if="item.status === 'suggested'"
-                    type="button"
-                    @click="openSingleItemModal(item)"
-                    class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                  >
-                    Adicionar aos filmes
-                  </button>
+                  <!-- Individual Actions if still suggested -->
+                  <div v-else-if="item.status === 'suggested'" class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      :disabled="rejectingId === item.id"
+                      @click="handleRejectItem(item)"
+                      title="Rejeitar filme (não voltar a sugerir)"
+                      class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      <Loader2 v-if="rejectingId === item.id" class="w-3.5 h-3.5 animate-spin text-rose-500" />
+                      <XCircle v-else class="w-3.5 h-3.5" />
+                      <span>Rejeitar</span>
+                    </button>
+                    <button
+                      type="button"
+                      @click="openSingleItemModal(item)"
+                      class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                    >
+                      Adicionar aos filmes
+                    </button>
+                  </div>
                 </div>
               </div>
 

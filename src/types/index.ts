@@ -142,6 +142,8 @@ export interface Suggestion {
   type: 'book' | 'movie';
   prompt: string;
   model: string;
+  streaming_services?: string[] | null;
+  use_history?: boolean;
   media: SuggestedMedia[];
   created_at: string;
   updated_at: string;

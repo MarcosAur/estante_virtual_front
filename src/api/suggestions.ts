@@ -13,9 +13,15 @@ export const suggestionsApi = {
     type: 'book' | 'movie';
     prompt: string;
     use_history?: boolean;
+    streaming_services?: string[];
   }): Promise<Suggestion> {
     const res = await apiClient.post<{ data: Suggestion }>('/suggestions', payload);
     return res.data.data;
+  },
+
+  async rejectItem(id: string): Promise<{ message: string }> {
+    const res = await apiClient.post<{ message: string }>(`/suggested-media/${id}/reject`);
+    return res.data;
   },
 
   async importItem(id: string, status: string): Promise<SuggestedMedia> {
