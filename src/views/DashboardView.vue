@@ -82,7 +82,7 @@ async function quickUpdateProgress(bookId: string, page: number) {
     </div>
 
     <!-- Annual Summary Metrics Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6">
       <!-- Livros Lidos no ano -->
       <div class="bg-white dark:bg-[#131b2e] p-5 sm:p-6 rounded-2xl border border-[#e2e8f0] dark:border-[#1e293b] shadow-xs flex flex-col justify-between transition-colors duration-200">
         <div class="p-2.5 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 rounded-xl w-fit">
@@ -105,7 +105,7 @@ async function quickUpdateProgress(bookId: string, page: number) {
         </div>
       </div>
 
-      <!-- Média Geral de Avaliações -->
+      <!-- Média de Avaliações de Livros -->
       <div class="bg-white dark:bg-[#131b2e] p-5 sm:p-6 rounded-2xl border border-[#e2e8f0] dark:border-[#1e293b] shadow-xs flex flex-col justify-between transition-colors duration-200">
         <div class="p-2.5 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 rounded-xl w-fit">
           <Star class="w-5 h-5" />
@@ -114,9 +114,20 @@ async function quickUpdateProgress(bookId: string, page: number) {
           <div class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-[#f8fafc]">
             {{ stats?.average_rating ? Number(stats.average_rating).toFixed(1) : '-' }}
           </div>
-          <div class="text-xs font-medium text-slate-500 dark:text-[#94a3b8] mt-1">
-            Média livros (filmes: {{ stats?.movies_average_rating ? Number(stats.movies_average_rating).toFixed(1) : '-' }})
+          <div class="text-xs font-medium text-slate-500 dark:text-[#94a3b8] mt-1">Média de livros</div>
+        </div>
+      </div>
+
+      <!-- Média de Avaliações de Filmes -->
+      <div class="bg-white dark:bg-[#131b2e] p-5 sm:p-6 rounded-2xl border border-[#e2e8f0] dark:border-[#1e293b] shadow-xs flex flex-col justify-between transition-colors duration-200">
+        <div class="p-2.5 bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-400 rounded-xl w-fit">
+          <Star class="w-5 h-5" />
+        </div>
+        <div class="mt-4">
+          <div class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-[#f8fafc]">
+            {{ stats?.movies_average_rating ? Number(stats.movies_average_rating).toFixed(1) : '-' }}
           </div>
+          <div class="text-xs font-medium text-slate-500 dark:text-[#94a3b8] mt-1">Média de filmes</div>
         </div>
       </div>
 
