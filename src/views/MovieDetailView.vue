@@ -80,7 +80,8 @@ function triggerPosterUpload() {
 }
 
 async function onFileSelected(e: Event) {
-  const files = (e.target as HTMLInputElement).files;
+  const target = e.target as HTMLInputElement;
+  const files = target.files;
   if (!files || files.length === 0) return;
   const file = files[0];
   const validTypes = ['image/png', 'image/jpeg', 'image/jpg'];
@@ -88,19 +89,28 @@ async function onFileSelected(e: Event) {
 
   if (!validTypes.includes(file.type) && !validExtensions.test(file.name)) {
     alert('Formato inválido. Apenas fotos em PNG, JPG ou JPEG são permitidas.');
+    target.value = '';
     return;
   }
 
   if (file.size > 5 * 1024 * 1024) {
-    alert('A foto deve ter tamanho máximo de 5 MB.');
+    alert('O pôster não pode ultrapassar o tamanho máximo de 5 MB.');
+    target.value = '';
     return;
   }
   uploadingPoster.value = true;
   try {
     await moviesStore.uploadPoster(movieId, file);
     await loadMovie();
+  } catch (err: any) {
+    const errorMsg =
+      err.response?.data?.errors?.poster?.[0] ||
+      err.response?.data?.message ||
+      'Erro ao enviar pôster.';
+    alert(errorMsg);
   } finally {
     uploadingPoster.value = false;
+    target.value = '';
   }
 }
 

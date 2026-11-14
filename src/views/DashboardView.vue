@@ -53,7 +53,7 @@ async function quickUpdateProgress(bookId: string, page: number) {
           Olá, {{ authStore.user?.name || 'Leitor' }}! 📚🎬
         </h1>
         <p class="text-emerald-100/90 text-sm sm:text-base max-w-xl">
-          Bem-vindo à sua Estante Virtual. Acompanhe suas leituras, filmes assistidos, resenhas privadas e estatísticas em um só lugar.
+          Bem-vindo ao EDITH. Acompanhe suas leituras, filmes assistidos, resenhas privadas, pensamentos e estatísticas em um só lugar.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
@@ -233,7 +233,7 @@ async function quickUpdateProgress(bookId: string, page: number) {
 
     <!-- TMDB API Attribution Footer -->
     <footer class="pt-6 border-t border-[#e2e8f0] dark:border-[#1e293b] text-center text-xs text-slate-400 dark:text-slate-500 space-y-1">
-      <p>Estante Virtual • Gerenciamento particular de livros e filmes</p>
+      <p>EDITH • Sua enciclopédia particular de livros, filmes e pensamentos</p>
       <p class="text-[11px]">
         Este produto utiliza a API do TMDB para consulta de metadados cinematográficos, mas não é endossado nem certificado pelo TMDB.
       </p>

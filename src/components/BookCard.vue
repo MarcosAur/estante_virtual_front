@@ -58,7 +58,7 @@ const coverSrc = computed(() => {
         v-else
         class="w-full h-full p-4 flex flex-col justify-between bg-gradient-to-br from-[#064e3b] via-[#0f172a] to-[#0b1326] text-white text-center select-none"
       >
-        <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-medium">BookTrack</div>
+        <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-medium">EDITH</div>
         <div class="my-auto">
           <div class="font-bold text-sm line-clamp-3 leading-snug">{{ book.title }}</div>
           <div class="text-xs text-slate-300 mt-1 line-clamp-1">{{ book.author }}</div>

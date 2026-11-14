@@ -55,7 +55,7 @@ async function handleLogout() {
             <div class="bg-emerald-500 text-white p-1.5 rounded-lg shadow-sm">
               <BookOpen class="w-5 h-5" />
             </div>
-            <span class="tracking-tight">Book<span class="text-emerald-500">Track</span></span>
+            <span class="tracking-tight font-extrabold">ED<span class="text-emerald-500">ITH</span></span>
           </RouterLink>
 
           <!-- Desktop Navigation -->

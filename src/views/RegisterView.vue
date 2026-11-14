@@ -54,7 +54,7 @@ async function handleSubmit() {
         <BookOpen class="w-8 h-8" />
       </div>
       <h2 class="text-3xl font-extrabold text-slate-900 dark:text-[#f8fafc] tracking-tight">Crie sua Conta</h2>
-      <p class="mt-2 text-sm text-slate-600 dark:text-[#94a3b8]">Organize seus livros e resenhas com total privacidade no BookTrack</p>
+      <p class="mt-2 text-sm text-slate-600 dark:text-[#94a3b8]">Organize seus livros, filmes, resenhas e pensamentos com total privacidade no EDITH</p>
     </div>
 
     <div v-if="!allowRegistration" class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">

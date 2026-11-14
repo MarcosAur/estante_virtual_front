@@ -174,7 +174,7 @@ async function handleDeleteBook() {
               v-else
               class="w-full h-full p-4 flex flex-col justify-between bg-gradient-to-br from-[#064e3b] via-[#0f172a] to-[#0b1326] text-white text-center"
             >
-              <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-medium">BookTrack</div>
+              <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-medium">EDITH</div>
               <div>
                 <div class="font-bold text-base leading-snug line-clamp-4">{{ book.title }}</div>
                 <div class="text-xs text-slate-300 mt-1 line-clamp-2">{{ book.author }}</div>

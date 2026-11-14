@@ -44,8 +44,8 @@ async function handleSubmit() {
       <div class="inline-flex items-center justify-center bg-emerald-500 text-white p-3 rounded-2xl shadow-md mb-3">
         <BookOpen class="w-8 h-8" />
       </div>
-      <h2 class="text-3xl font-extrabold text-slate-900 dark:text-[#f8fafc] tracking-tight">BookTrack</h2>
-      <p class="mt-2 text-sm text-slate-600 dark:text-[#94a3b8]">Sua estante particular de livros e resenhas</p>
+      <h2 class="text-3xl font-extrabold text-slate-900 dark:text-[#f8fafc] tracking-tight">EDITH</h2>
+      <p class="mt-2 text-sm text-slate-600 dark:text-[#94a3b8]">Sua enciclopédia particular de livros, filmes, resenhas e pensamentos</p>
     </div>
 
     <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">

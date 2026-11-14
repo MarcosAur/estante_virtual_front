@@ -162,6 +162,7 @@ function toggleTag(tagId: string) {
 
 async function handleSubmit() {
   if (posterError.value) {
+    error.value = posterError.value;
     return;
   }
   error.value = '';
@@ -196,7 +197,10 @@ async function handleSubmit() {
       router.push(`/filmes/${created.id}`);
     }
   } catch (err: any) {
-    error.value = err.response?.data?.message || 'Ocorreu um erro ao salvar o filme. Verifique os dados informados.';
+    error.value =
+      err.response?.data?.errors?.poster?.[0] ||
+      err.response?.data?.message ||
+      'Ocorreu um erro ao salvar o filme. Verifique os dados informados.';
   } finally {
     saving.value = false;
   }

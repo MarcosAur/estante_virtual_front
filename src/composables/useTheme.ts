@@ -1,42 +1,55 @@
 import { ref, watchEffect } from 'vue';
 
-const storedTheme = localStorage.getItem('booktrack_theme') as 'light' | 'dark' | null;
-const prefersDark = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-const theme = ref<'light' | 'dark'>(storedTheme || (prefersDark ? 'dark' : 'light'));
+export const THEME_STORAGE_KEY = 'edith_theme';
+export const LEGACY_THEME_STORAGE_KEY = 'booktrack_theme';
 
-// Apply initially
-if (typeof document !== 'undefined') {
-  if (theme.value === 'dark') {
-    document.documentElement.setAttribute('data-theme', 'dark');
-    document.documentElement.classList.add('dark');
-  } else {
-    document.documentElement.setAttribute('data-theme', 'light');
-    document.documentElement.classList.remove('dark');
+function applyThemeDomAndStorage(val: 'light' | 'dark') {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(THEME_STORAGE_KEY, val);
+  }
+  if (typeof document !== 'undefined') {
+    if (val === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      document.documentElement.classList.remove('dark');
+    }
   }
 }
 
+function getInitialTheme(): 'light' | 'dark' {
+  if (typeof localStorage !== 'undefined') {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY) || localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
+    if (stored === 'dark' || stored === 'light') {
+      return stored;
+    }
+  }
+  const prefersDark = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  return prefersDark ? 'dark' : 'light';
+}
+
+const theme = ref<'light' | 'dark'>(getInitialTheme());
+
+// Apply initially
+applyThemeDomAndStorage(theme.value);
+
 export function useTheme() {
   function toggleTheme() {
-    theme.value = theme.value === 'dark' ? 'light' : 'dark';
+    const next = theme.value === 'dark' ? 'light' : 'dark';
+    theme.value = next;
+    applyThemeDomAndStorage(next);
   }
 
   function setTheme(val: 'light' | 'dark') {
-    theme.value = val;
+    if (val === 'dark' || val === 'light') {
+      theme.value = val;
+      applyThemeDomAndStorage(val);
+    }
   }
 
   watchEffect(() => {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('booktrack_theme', theme.value);
-    }
-    if (typeof document !== 'undefined') {
-      if (theme.value === 'dark') {
-        document.documentElement.setAttribute('data-theme', 'dark');
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.setAttribute('data-theme', 'light');
-        document.documentElement.classList.remove('dark');
-      }
-    }
+    applyThemeDomAndStorage(theme.value);
   });
 
   return {

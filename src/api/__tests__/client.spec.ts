@@ -1,0 +1,98 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { apiClient, setApiRouter } from '../client';
+
+describe('apiClient authentication & token expiration handling', () => {
+  const originalLocation = window.location;
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+
+    delete (window as any).location;
+    window.location = {
+      ...originalLocation,
+      pathname: '/estante',
+      href: 'https://example.com/estante_virtual_front/estante',
+    } as any;
+  });
+
+  afterEach(() => {
+    window.location = originalLocation;
+    setApiRouter(null);
+  });
+
+  it('attaches Bearer token to request headers if present in localStorage', async () => {
+    localStorage.setItem('auth_token', 'valid-test-token');
+
+    // Test the request interceptor directly
+    const interceptor = (apiClient.interceptors.request as any).handlers[0].fulfilled;
+    const config = { headers: {} as any };
+    const result = interceptor(config);
+
+    expect(result.headers.Authorization).toBe('Bearer valid-test-token');
+  });
+
+  it('clears localStorage and redirects via router on 401 Unauthorized', async () => {
+    localStorage.setItem('auth_token', 'expired-token');
+    localStorage.setItem('auth_user', JSON.stringify({ name: 'User' }));
+
+    const pushMock = vi.fn().mockResolvedValue(true);
+    const mockRouter = {
+      currentRoute: { value: { name: 'shelf' } },
+      push: pushMock,
+    };
+    setApiRouter(mockRouter);
+
+    const errorInterceptor = (apiClient.interceptors.response as any).handlers[0].rejected;
+    const mock401Error = {
+      response: { status: 401 },
+    };
+
+    await expect(errorInterceptor(mock401Error)).rejects.toEqual(mock401Error);
+
+    expect(localStorage.getItem('auth_token')).toBeNull();
+    expect(localStorage.getItem('auth_user')).toBeNull();
+    expect(pushMock).toHaveBeenCalledWith({
+      name: 'login',
+      query: { session_expired: '1' },
+    });
+  });
+
+  it('does not trigger redirect if already on login or register route', async () => {
+    localStorage.setItem('auth_token', 'expired-token');
+
+    const pushMock = vi.fn();
+    const mockRouter = {
+      currentRoute: { value: { name: 'login' } },
+      push: pushMock,
+    };
+    setApiRouter(mockRouter);
+
+    const errorInterceptor = (apiClient.interceptors.response as any).handlers[0].rejected;
+    const mock401Error = {
+      response: { status: 401 },
+    };
+
+    await expect(errorInterceptor(mock401Error)).rejects.toEqual(mock401Error);
+
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it('falls back to BASE_URL-aware window.location when router is not set', async () => {
+    localStorage.setItem('auth_token', 'expired-token');
+    setApiRouter(null);
+
+    window.location.pathname = '/estante_virtual_front/estante';
+
+    const errorInterceptor = (apiClient.interceptors.response as any).handlers[0].rejected;
+    const mock401Error = {
+      response: { status: 401 },
+    };
+
+    await expect(errorInterceptor(mock401Error)).rejects.toEqual(mock401Error);
+
+    const baseUrl = import.meta.env.BASE_URL || '/';
+    const cleanBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+    expect(window.location.href).toBe(`${cleanBase}/login?session_expired=1`);
+  });
+});
