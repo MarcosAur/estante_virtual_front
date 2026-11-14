@@ -17,7 +17,7 @@ describe('apiClient authentication & token expiration handling', () => {
   });
 
   afterEach(() => {
-    window.location = originalLocation;
+    (window as any).location = originalLocation;
     setApiRouter(null);
   });
 
