@@ -5,6 +5,7 @@ import { useBooksStore } from '@/stores/books';
 import { reviewsApi } from '@/api/reviews';
 import StarRating from '@/components/StarRating.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
+import ReadingTimeline from '@/components/ReadingTimeline.vue';
 import AuthImage from '@/components/AuthImage.vue';
 import type { BookStatus } from '@/types';
 import {
@@ -292,6 +293,14 @@ async function handleDeleteBook() {
             <div v-if="book.pages > 0">
               <ProgressBar :current="book.current_page" :total="book.pages" />
             </div>
+
+            <!-- Reading Roadmap / Timeline -->
+            <ReadingTimeline
+              :logs="book.reading_logs"
+              :total-pages="book.pages"
+              :started-at="book.started_at"
+              :finished-at="book.finished_at"
+            />
 
             <!-- Expandable Progress form -->
             <div v-if="isUpdatingProgress" class="pt-3 border-t border-slate-200 dark:border-[#31394d] space-y-3">

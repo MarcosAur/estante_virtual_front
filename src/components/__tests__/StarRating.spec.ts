@@ -108,4 +108,37 @@ describe('StarRating.vue', () => {
     await wrapper.trigger('keydown', { key: 'Home' });
     expect(wrapper.emitted('update:modelValue')![3]).toEqual([0.5]);
   });
+
+  it('defines responsive clipPath with objectBoundingBox (width=0.5, height=1)', () => {
+    const wrapper = mount(StarRating, {
+      props: {
+        modelValue: 2.5,
+      },
+    });
+
+    const clipPath = wrapper.find('clipPath');
+    expect(clipPath.exists()).toBe(true);
+    const attr = clipPath.attributes('clipPathUnits') || clipPath.attributes('clippathunits') || clipPath.element.getAttribute('clipPathUnits');
+    expect(attr).toBe('objectBoundingBox');
+
+    const rect = clipPath.find('rect');
+    expect(rect.exists()).toBe(true);
+    expect(rect.attributes('width')).toBe('0.5');
+    expect(rect.attributes('height')).toBe('1');
+  });
+
+  it('renders half-stars consistently across sizes sm, md, and lg', () => {
+    (['sm', 'md', 'lg'] as const).forEach((size) => {
+      const wrapper = mount(StarRating, {
+        props: {
+          modelValue: 3.5,
+          size,
+        },
+      });
+
+      const halfStars = wrapper.findAll('svg[clip-path]');
+      expect(halfStars.length).toBe(1);
+      expect(halfStars[0].attributes('style')).toContain('clip-path: inset(0 50% 0 0);');
+    });
+  });
 });

@@ -107,8 +107,8 @@ function handleKeyDown(event: KeyboardEvent) {
     <!-- Hidden SVG clip path definition for half-star rendering -->
     <svg class="absolute w-0 h-0 overflow-hidden pointer-events-none" aria-hidden="true" focusable="false">
       <defs>
-        <clipPath :id="`star-half-clip-${uid}`">
-          <rect x="0" y="0" width="12" height="24" />
+        <clipPath :id="`star-half-clip-${uid}`" clipPathUnits="objectBoundingBox">
+          <rect x="0" y="0" width="0.5" height="1" />
         </clipPath>
       </defs>
     </svg>
@@ -146,6 +146,7 @@ function handleKeyDown(event: KeyboardEvent) {
         v-else-if="currentVal >= star - 0.5"
         :clip-path="`url(#star-half-clip-${uid})`"
         class="absolute inset-0 w-full h-full text-amber-500 fill-amber-500 dark:text-amber-400 dark:fill-amber-400 stroke-amber-500 dark:stroke-amber-400 stroke-1 transition-colors duration-150 pointer-events-none"
+        style="clip-path: inset(0 50% 0 0);"
         viewBox="0 0 24 24"
         aria-hidden="true"
       >

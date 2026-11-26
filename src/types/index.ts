@@ -51,6 +51,16 @@ export interface MovieReview {
   };
 }
 
+export interface ReadingLog {
+  id: string;
+  book_id: string;
+  previous_page: number;
+  current_page: number;
+  pages_read: number;
+  logged_at: string;
+  created_at?: string;
+}
+
 export interface Book {
   id: string;
   title: string;
@@ -71,6 +81,7 @@ export interface Book {
   updated_at?: string;
   review?: Review | null;
   tags?: Tag[];
+  reading_logs?: ReadingLog[];
 }
 
 export interface Movie {
