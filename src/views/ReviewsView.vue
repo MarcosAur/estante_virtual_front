@@ -5,6 +5,7 @@ import { reviewsApi } from '@/api/reviews';
 import { movieReviewsApi } from '@/api/movieReviews';
 import type { Review, MovieReview } from '@/types';
 import StarRating from '@/components/StarRating.vue';
+import RichTextViewer from '@/components/RichTextViewer.vue';
 import { Star, AlertTriangle, ArrowRight, BookOpen, Film } from 'lucide-vue-next';
 
 type CombinedReview = {
@@ -146,9 +147,7 @@ const combinedReviews = computed<CombinedReview[]>(() => {
             {{ review.title }}
           </h3>
 
-          <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed line-clamp-3">
-            {{ review.body }}
-          </p>
+          <RichTextViewer :content="review.body" :clamp-lines="3" />
         </div>
 
         <!-- Reference side box -->

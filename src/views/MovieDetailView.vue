@@ -5,6 +5,8 @@ import { useMoviesStore } from '@/stores/movies';
 import { movieReviewsApi } from '@/api/movieReviews';
 import StarRating from '@/components/StarRating.vue';
 import AuthImage from '@/components/AuthImage.vue';
+import RichTextEditor from '@/components/RichTextEditor.vue';
+import RichTextViewer from '@/components/RichTextViewer.vue';
 import type { MovieStatus } from '@/types';
 import {
   Upload,
@@ -371,9 +373,8 @@ const formattedRuntime = computed(() => {
           <!-- Review Body text -->
           <div
             v-if="!movie.review.has_spoiler || showSpoiler"
-            class="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed"
           >
-            {{ movie.review.body }}
+            <RichTextViewer :content="movie.review.body" />
           </div>
           <button
             v-if="movie.review.has_spoiler && showSpoiler"
@@ -412,13 +413,11 @@ const formattedRuntime = computed(() => {
             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Texto da resenha <span class="text-rose-500">*</span>
             </label>
-            <textarea
+            <RichTextEditor
               v-model="reviewBody"
-              rows="4"
               placeholder="Escreva suas impressões sobre o filme, atuações, direção, etc..."
-              class="w-full px-3 py-2 border border-slate-300 dark:border-[#31394d] rounded-lg text-sm bg-white dark:bg-[#1e293b] text-slate-900 dark:text-[#f8fafc] focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              required
-            ></textarea>
+              :rows="5"
+            />
           </div>
 
           <!-- Spoiler checkbox -->

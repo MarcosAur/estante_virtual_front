@@ -7,6 +7,8 @@ import StarRating from '@/components/StarRating.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import ReadingTimeline from '@/components/ReadingTimeline.vue';
 import AuthImage from '@/components/AuthImage.vue';
+import RichTextEditor from '@/components/RichTextEditor.vue';
+import RichTextViewer from '@/components/RichTextViewer.vue';
 import type { BookStatus } from '@/types';
 import {
   Upload,
@@ -418,13 +420,11 @@ async function handleDeleteBook() {
 
           <div>
             <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Texto da resenha *</label>
-            <textarea
+            <RichTextEditor
               v-model="reviewBody"
-              rows="4"
-              required
               placeholder="Escreva suas impressões, passagens favoritas, sentimentos sobre a obra..."
-              class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#31394d] rounded-lg bg-white dark:bg-[#131b2e] text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
-            ></textarea>
+              :rows="5"
+            />
           </div>
 
           <div class="flex items-center gap-2">
@@ -489,9 +489,7 @@ async function handleDeleteBook() {
           </div>
 
           <div v-else class="space-y-2">
-            <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
-              {{ book.review.body }}
-            </p>
+            <RichTextViewer :content="book.review.body" />
             <button
               v-if="book.review.has_spoiler"
               @click="showSpoiler = false"
