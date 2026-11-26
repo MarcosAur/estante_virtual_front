@@ -23,6 +23,14 @@ function toggleLog(id: string) {
   activeLogId.value = activeLogId.value === id ? null : id;
 }
 
+function showLog(id: string) {
+  activeLogId.value = id;
+}
+
+function hideLog() {
+  activeLogId.value = null;
+}
+
 function formatDate(dateStr?: string | null): string {
   if (!dateStr) return '';
   const parts = dateStr.split('-');
@@ -37,7 +45,8 @@ const sortedLogs = computed(() => {
   return [...props.logs].sort((a, b) => {
     const da = new Date(a.logged_at || a.created_at || '').getTime();
     const db = new Date(b.logged_at || b.created_at || '').getTime();
-    return da - db;
+    if (da !== db) return da - db;
+    return a.current_page - b.current_page;
   });
 });
 
@@ -55,21 +64,21 @@ const timelineEnd = computed(() => {
 });
 
 function calculatePosition(log: ReadingLog, index: number, total: number): number {
-  if (total <= 1) return 50;
-
-  const startMs = timelineStart.value ? new Date(timelineStart.value).getTime() : 0;
-  const endMs = timelineEnd.value ? new Date(timelineEnd.value).getTime() : 0;
-  const currentMs = log.logged_at ? new Date(log.logged_at).getTime() : 0;
-
-  if (startMs && endMs && endMs > startMs && currentMs >= startMs) {
-    const ratio = (currentMs - startMs) / (endMs - startMs);
-    // Clamp between 5% and 95% to keep nodes and tooltips visible inside container
-    return Math.max(6, Math.min(94, Math.round(ratio * 100)));
+  if (props.totalPages && props.totalPages > 0) {
+    const ratio = Math.max(0, Math.min(1, log.current_page / props.totalPages));
+    return Math.round(ratio * 100);
   }
 
-  // Fallback: distribute evenly
-  return Math.round((index / (total - 1 || 1)) * 88 + 6);
+  if (total <= 1) return 50;
+  return Math.round((index / (total - 1 || 1)) * 100);
 }
+
+const activeProgressWidth = computed(() => {
+  if (sortedLogs.value.length === 0) return '0%';
+  const latestLog = sortedLogs.value[sortedLogs.value.length - 1];
+  const pos = calculatePosition(latestLog, sortedLogs.value.length - 1, sortedLogs.value.length);
+  return `${pos}%`;
+});
 
 function getProgressPercent(page: number): number {
   if (!props.totalPages || props.totalPages <= 0) return 0;
@@ -94,29 +103,31 @@ function getProgressPercent(page: number): number {
 
     <!-- Timeline Track & Points -->
     <div class="relative py-6 px-3">
-      <!-- Horizontal Base Line -->
-      <div class="absolute left-3 right-3 top-1/2 -translate-y-1/2 h-1 bg-slate-200 dark:bg-slate-700 rounded-full"></div>
-
-      <!-- Horizontal Active Fill -->
-      <div
-        class="absolute left-3 top-1/2 -translate-y-1/2 h-1 bg-emerald-500/80 rounded-full transition-all duration-300"
-        :style="{
-          width: sortedLogs.length > 0 ? `${calculatePosition(sortedLogs[sortedLogs.length - 1], sortedLogs.length - 1, sortedLogs.length)}%` : '0%'
-        }"
-      ></div>
-
-      <!-- Nodes -->
       <div class="relative w-full h-4 flex items-center">
+        <!-- Horizontal Base Line -->
+        <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1 bg-slate-200 dark:bg-slate-700 rounded-full"></div>
+
+        <!-- Horizontal Active Fill -->
+        <div
+          class="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-emerald-500/80 rounded-full transition-all duration-300"
+          :style="{ width: activeProgressWidth }"
+        ></div>
+
+        <!-- Nodes -->
         <div
           v-for="(log, idx) in sortedLogs"
           :key="log.id || idx"
+          data-testid="timeline-node"
           class="absolute -translate-x-1/2"
           :style="{ left: `${calculatePosition(log, idx, sortedLogs.length)}%` }"
+          @mouseleave="hideLog"
         >
           <!-- Point Button -->
           <button
             type="button"
             @click="toggleLog(log.id)"
+            @mouseenter="showLog(log.id)"
+            @mouseleave="hideLog"
             :aria-expanded="activeLogId === log.id"
             :title="`Ver detalhes de ${formatDate(log.logged_at)}`"
             data-testid="timeline-point"
@@ -129,7 +140,7 @@ function getProgressPercent(page: number): number {
           <div
             v-if="activeLogId === log.id"
             data-testid="timeline-tooltip"
-            class="absolute bottom-7 left-1/2 -translate-x-1/2 z-40 w-48 p-2.5 bg-slate-900/95 dark:bg-slate-800 text-white rounded-xl shadow-xl border border-slate-700/80 text-xs backdrop-blur-xs animate-in fade-in zoom-in-95 duration-150"
+            class="absolute bottom-7 left-1/2 -translate-x-1/2 z-40 w-48 p-2.5 bg-slate-900/95 dark:bg-slate-800 text-white rounded-xl shadow-xl border border-slate-700/80 text-xs backdrop-blur-xs animate-in fade-in zoom-in-95 duration-150 pointer-events-auto"
           >
             <!-- Triangle indicator -->
             <div class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900/95 dark:border-t-slate-800"></div>
@@ -140,7 +151,7 @@ function getProgressPercent(page: number): number {
               </span>
               <button
                 type="button"
-                @click.stop="activeLogId = null"
+                @click.stop="hideLog"
                 class="text-slate-400 hover:text-white text-xs px-1"
                 aria-label="Fechar"
               >

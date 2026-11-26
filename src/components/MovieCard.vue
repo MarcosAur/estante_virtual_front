@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
+import { Clock } from 'lucide-vue-next';
 import type { Movie } from '@/types';
 import StarRating from './StarRating.vue';
 import AuthImage from './AuthImage.vue';
@@ -12,22 +13,22 @@ const props = defineProps<{
 const statusLabels: Record<string, { label: string; class: string }> = {
   watching: {
     label: 'Assistindo',
-    class: 'bg-[#ecfdf5] text-[#065f46] border-emerald-200 dark:bg-[rgba(16,185,129,0.18)] dark:text-[#34d399] dark:border-emerald-500/30',
+    class: 'bg-slate-900/85 text-emerald-400 border-white/10',
   },
   want_to_watch: {
     label: 'Quero assistir',
-    class: 'bg-[#e0f2fe] text-[#0369a1] border-sky-200 dark:bg-[rgba(56,189,248,0.18)] dark:text-[#38bdf8] dark:border-sky-500/30',
+    class: 'bg-slate-900/85 text-sky-400 border-white/10',
   },
   watched: {
     label: 'Assistido',
-    class: 'bg-[#d1fae5] text-[#065f46] border-emerald-300 dark:bg-[rgba(5,150,105,0.25)] dark:text-[#34d399] dark:border-emerald-600/40',
+    class: 'bg-slate-900/85 text-emerald-400 border-white/10',
   },
 };
 
 const statusInfo = computed(() => {
   return statusLabels[props.movie.status] || {
     label: props.movie.status,
-    class: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-[#1e293b] dark:text-slate-300 dark:border-slate-700',
+    class: 'bg-slate-900/85 text-slate-300 border-white/10',
   };
 });
 
@@ -36,11 +37,11 @@ const posterSrc = computed(() => {
 });
 
 const formattedRuntime = computed(() => {
-  if (!props.movie.runtime_minutes) return null;
+  if (!props.movie.runtime_minutes || props.movie.runtime_minutes <= 0) return null;
   const hours = Math.floor(props.movie.runtime_minutes / 60);
   const minutes = props.movie.runtime_minutes % 60;
   if (hours > 0) {
-    return `${hours}h ${minutes > 0 ? minutes + 'm' : ''}`;
+    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
   }
   return `${minutes} min`;
 });
@@ -79,6 +80,15 @@ const formattedRuntime = computed(() => {
       >
         {{ statusInfo.label }}
       </span>
+
+      <!-- Duration badge overlay -->
+      <span
+        v-if="formattedRuntime"
+        class="absolute bottom-2 right-2 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-slate-900/85 text-white backdrop-blur-xs border border-white/10 flex items-center gap-1 shadow-xs"
+      >
+        <Clock class="w-3 h-3 text-emerald-400" />
+        {{ formattedRuntime }}
+      </span>
     </div>
 
     <!-- Movie Info -->
@@ -92,16 +102,12 @@ const formattedRuntime = computed(() => {
         </p>
       </div>
 
-      <!-- Rating and runtime -->
-      <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+      <!-- Rating (Review / Análise) -->
+      <div class="flex items-center text-xs text-slate-500 dark:text-slate-400 min-h-[1.25rem]">
         <div v-if="movie.review" class="flex items-center">
           <StarRating :model-value="movie.review.rating" readonly size="sm" />
         </div>
         <span v-else class="text-[11px] text-slate-400">Sem resenha</span>
-
-        <span v-if="formattedRuntime" class="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-          {{ formattedRuntime }}
-        </span>
       </div>
 
       <!-- Tags preview if any -->

@@ -78,6 +78,10 @@ async function handleQuickStatusChange(newStatus: BookStatus) {
 }
 
 async function saveProgress() {
+  if (book.value?.pages && editCurrentPage.value > book.value.pages) {
+    alert(`A página atual não pode ser superior ao total de páginas do livro (${book.value.pages}).`);
+    return;
+  }
   await booksStore.updateProgress(bookId, {
     current_page: editCurrentPage.value,
     status: editStatus.value,

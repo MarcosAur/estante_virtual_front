@@ -39,6 +39,11 @@ const stats = computed(() => statsStore.stats);
 const readingBooks = computed(() => booksStore.books);
 
 async function quickUpdateProgress(bookId: string, page: number) {
+  const book = readingBooks.value.find(b => b.id === bookId);
+  if (book && book.pages > 0 && page > book.pages) {
+    alert(`A página atual não pode ser superior ao total de páginas do livro (${book.pages}).`);
+    return;
+  }
   await booksStore.updateProgress(bookId, { current_page: page });
   await statsStore.fetchStats(currentYear);
 }

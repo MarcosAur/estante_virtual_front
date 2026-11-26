@@ -100,4 +100,45 @@ describe('ReadingTimeline.vue', () => {
     expect(tooltip.text()).toContain('pág. 120');
     expect(tooltip.text()).toContain('+70 págs');
   });
+
+  it('positions points proportionally to total book pages (e.g. 20 pages in 100 is at 20%)', () => {
+    const wrapper = mount(ReadingTimeline, {
+      props: {
+        logs: [
+          {
+            id: 'log-percentage-test',
+            book_id: 'book-1',
+            previous_page: 0,
+            current_page: 20,
+            pages_read: 20,
+            logged_at: '2026-11-01',
+          },
+        ],
+        totalPages: 100,
+      },
+    });
+
+    const pointContainers = wrapper.findAll('[data-testid="timeline-node"]');
+    expect(pointContainers.length).toBe(1);
+    expect(pointContainers[0].attributes('style')).toContain('left: 20%');
+  });
+
+  it('hides tooltip when mouse leaves the point', async () => {
+    const wrapper = mount(ReadingTimeline, {
+      props: {
+        logs: sampleLogs,
+        totalPages: 300,
+      },
+    });
+
+    const points = wrapper.findAll('[data-testid="timeline-point"]');
+    
+    // Hovering opens tooltip
+    await points[0].trigger('mouseenter');
+    expect(wrapper.find('[data-testid="timeline-tooltip"]').exists()).toBe(true);
+
+    // Mouse leave closes tooltip
+    await points[0].trigger('mouseleave');
+    expect(wrapper.find('[data-testid="timeline-tooltip"]').exists()).toBe(false);
+  });
 });
