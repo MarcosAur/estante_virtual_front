@@ -285,7 +285,7 @@ function formatDate(isoDate: string): string {
 </script>
 
 <template>
-  <div class="max-w-5xl mx-auto space-y-6 pb-12">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 pb-12">
     <!-- Sticky Batch Action Bar (appears when >= 1 item selected) -->
     <Transition
       enter-active-class="transition duration-200 ease-out"

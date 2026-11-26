@@ -130,7 +130,7 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <div class="max-w-3xl mx-auto space-y-6 pb-12">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 pb-12">
     <!-- Top Back bar -->
     <div class="flex items-center gap-3">
       <RouterLink
@@ -159,13 +159,13 @@ async function handleSubmit() {
 
     <!-- Form -->
     <form @submit.prevent="handleSubmit" class="space-y-6">
-      <div class="bg-white dark:bg-[#131b2e] rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-[#1e293b] shadow-xs space-y-5">
+      <div class="bg-white dark:bg-[#131b2e] rounded-2xl p-5 sm:p-7 md:p-8 border border-slate-200 dark:border-[#1e293b] shadow-xs space-y-5">
         <!-- Kind Selector Buttons -->
         <div class="space-y-2">
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Tipo de Escrita <span class="text-rose-500">*</span>
           </label>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
             <button
               v-for="opt in kindOptions"
               :key="opt.value"
@@ -331,17 +331,17 @@ async function handleSubmit() {
         </div>
 
         <!-- Buttons -->
-        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-[#1e293b]">
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-4 border-t border-slate-100 dark:border-[#1e293b]">
           <RouterLink
             to="/escritas"
-            class="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1e293b] rounded-xl transition-colors cursor-pointer"
+            class="w-full sm:w-auto px-5 py-2.5 text-center text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1e293b] rounded-xl transition-colors cursor-pointer border border-slate-200 sm:border-transparent dark:border-[#31394d] sm:dark:border-transparent"
           >
             Cancelar
           </RouterLink>
           <button
             type="submit"
             :disabled="saving || !body.trim()"
-            class="inline-flex items-center gap-1.5 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
             <Check v-else class="w-4 h-4" />

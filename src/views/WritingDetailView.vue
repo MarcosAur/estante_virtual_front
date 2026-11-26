@@ -90,18 +90,18 @@ async function handleDelete() {
 </script>
 
 <template>
-  <div class="max-w-3xl mx-auto space-y-6 pb-12">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 pb-12">
     <!-- Top Nav / Actions -->
-    <div class="flex items-center justify-between gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <RouterLink
         to="/escritas"
-        class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+        class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
       >
         <ArrowLeft class="w-4 h-4" />
         Voltar para Escritas
       </RouterLink>
 
-      <div v-if="entry" class="flex items-center gap-2">
+      <div v-if="entry" class="flex items-center gap-2 self-start sm:self-auto">
         <RouterLink
           :to="`/escritas/${entry.id}/editar`"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#31394d] bg-white dark:bg-[#131b2e] text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1e293b] transition-colors"
@@ -130,7 +130,7 @@ async function handleDelete() {
     <!-- Entry Detail View -->
     <article
       v-else-if="entry"
-      class="bg-white dark:bg-[#131b2e] rounded-2xl p-6 sm:p-10 border border-slate-200 dark:border-[#1e293b] shadow-xs space-y-6"
+      class="bg-white dark:bg-[#131b2e] rounded-2xl p-5 sm:p-8 md:p-10 border border-slate-200 dark:border-[#1e293b] shadow-xs space-y-6"
     >
       <!-- Metadata Row -->
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#1e293b] pb-4">
