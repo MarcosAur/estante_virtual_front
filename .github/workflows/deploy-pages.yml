@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   build:
+    environment: github-pages
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -37,6 +38,7 @@ jobs:
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL || vars.VITE_API_URL || '/api/v1' }}
           VITE_ENABLE_REGISTER: ${{ secrets.VITE_ENABLE_REGISTER || vars.VITE_ENABLE_REGISTER || 'true' }}
+          VITE_BASE_URL: ${{ secrets.VITE_BASE_URL || vars.VITE_BASE_URL }}
         run: npm run build:pages
 
       - name: Upload artifact

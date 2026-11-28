@@ -15,9 +15,9 @@ export default defineConfig(({ mode }) => {
   return {
     base: basePath,
     define: {
-      'import.meta.env.VITE_ENABLE_REGISTER': JSON.stringify(env.VITE_ENABLE_REGISTER ?? 'true'),
-      'import.meta.env.VITE_API_URL': JSON.stringify(env.VITE_API_URL ?? '/api/v1'),
-      'import.meta.env.VITE_BACKEND_URL': JSON.stringify(env.VITE_BACKEND_URL ?? 'http://127.0.0.1:8000'),
+      'import.meta.env.VITE_ENABLE_REGISTER': JSON.stringify(env.VITE_ENABLE_REGISTER || 'true'),
+      'import.meta.env.VITE_API_URL': JSON.stringify(env.VITE_API_URL || '/api/v1'),
+      'import.meta.env.VITE_BACKEND_URL': JSON.stringify(env.VITE_BACKEND_URL || 'http://127.0.0.1:8000'),
     },
     plugins: [vue()],
     resolve: {
