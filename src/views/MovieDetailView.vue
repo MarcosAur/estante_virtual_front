@@ -62,7 +62,7 @@ async function loadMovie() {
     if (loaded.review) {
       reviewRating.value = loaded.review.rating;
       reviewTitle.value = loaded.review.title || '';
-      reviewBody.value = loaded.review.body;
+      reviewBody.value = loaded.review.body || '';
       reviewSpoiler.value = loaded.review.has_spoiler;
     }
   }
@@ -117,13 +117,13 @@ async function onFileSelected(e: Event) {
 }
 
 async function handleSaveReview() {
-  if (!reviewBody.value.trim()) return;
+  if (!reviewRating.value) return;
   savingReview.value = true;
   try {
     await movieReviewsApi.saveMovieReview(movieId, {
       rating: reviewRating.value,
-      title: reviewTitle.value || undefined,
-      body: reviewBody.value,
+      title: reviewTitle.value.trim() || undefined,
+      body: reviewBody.value.trim() ? reviewBody.value.trim() : null,
       has_spoiler: reviewSpoiler.value,
     });
     isWritingReview.value = false;
@@ -134,7 +134,7 @@ async function handleSaveReview() {
 }
 
 async function handleDeleteReview() {
-  if (!confirm('Deseja realmente excluir sua resenha deste filme?')) return;
+  if (!confirm('Deseja realmente excluir sua avaliação deste filme?')) return;
   await movieReviewsApi.deleteMovieReview(movieId);
   await loadMovie();
 }
@@ -324,15 +324,16 @@ const formattedRuntime = computed(() => {
           <div v-if="movie.review && !isWritingReview" class="flex items-center gap-2">
             <button
               @click="isWritingReview = true"
+              data-testid="btn-edit-review"
               class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 dark:border-[#31394d] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1e293b]"
             >
               <Edit2 class="w-3.5 h-3.5" />
-              Editar Resenha
+              {{ movie.review.body ? 'Editar Resenha' : 'Adicionar Resenha' }}
             </button>
             <button
               @click="handleDeleteReview"
               class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30"
-              title="Excluir resenha"
+              title="Excluir avaliação"
             >
               <Trash2 class="w-4 h-4" />
             </button>
@@ -372,10 +373,17 @@ const formattedRuntime = computed(() => {
 
           <!-- Review Body text -->
           <div
-            v-if="!movie.review.has_spoiler || showSpoiler"
+            v-if="(!movie.review.has_spoiler || showSpoiler) && movie.review.body"
           >
             <RichTextViewer :content="movie.review.body" />
           </div>
+          <p
+            v-else-if="!movie.review.body"
+            class="text-xs text-slate-400 dark:text-slate-500 italic"
+            data-testid="no-review-text-message"
+          >
+            Avaliação registrada apenas por nota, sem resenha em texto. Clique em "Adicionar Resenha" para escrever um texto.
+          </p>
           <button
             v-if="movie.review.has_spoiler && showSpoiler"
             @click="showSpoiler = false"
@@ -411,11 +419,11 @@ const formattedRuntime = computed(() => {
           <!-- Body -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Texto da resenha <span class="text-rose-500">*</span>
+              Texto da resenha (opcional)
             </label>
             <RichTextEditor
               v-model="reviewBody"
-              placeholder="Escreva suas impressões sobre o filme, atuações, direção, etc..."
+              placeholder="Escreva suas impressões sobre o filme, atuações, direção, etc... (ou deixe em branco para avaliar apenas por estrelas)"
               :rows="5"
             />
           </div>
@@ -437,10 +445,11 @@ const formattedRuntime = computed(() => {
           <div class="flex items-center gap-3 pt-2">
             <button
               @click="handleSaveReview"
-              :disabled="savingReview || !reviewBody.trim()"
+              :disabled="savingReview || !reviewRating"
+              data-testid="btn-save-review"
               class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 text-white font-semibold text-sm rounded-lg shadow-sm transition-colors disabled:opacity-50"
             >
-              {{ savingReview ? 'Salvando...' : 'Salvar Resenha' }}
+              {{ savingReview ? 'Salvando...' : (movie.review ? 'Salvar Alterações' : 'Salvar Avaliação') }}
             </button>
             <button
               v-if="movie.review"

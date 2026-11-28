@@ -6,14 +6,14 @@ import { movieReviewsApi } from '@/api/movieReviews';
 import type { Review, MovieReview } from '@/types';
 import StarRating from '@/components/StarRating.vue';
 import RichTextViewer from '@/components/RichTextViewer.vue';
-import { Star, AlertTriangle, ArrowRight, BookOpen, Film } from 'lucide-vue-next';
+import { Star, AlertTriangle, ArrowRight, BookOpen, Film, Eye, EyeOff } from 'lucide-vue-next';
 
 type CombinedReview = {
   type: 'book' | 'movie';
   id: string;
   rating: number;
   title: string | null;
-  body: string;
+  body: string | null;
   has_spoiler: boolean;
   created_at: string;
   targetId: string;
@@ -25,6 +25,11 @@ const bookReviews = ref<Review[]>([]);
 const movieReviews = ref<MovieReview[]>([]);
 const activeFilter = ref<'all' | 'books' | 'movies'>('all');
 const loading = ref(false);
+const revealedSpoilers = ref<Record<string, boolean>>({});
+
+function toggleSpoiler(id: string, show: boolean) {
+  revealedSpoilers.value[id] = show;
+}
 
 onMounted(async () => {
   loading.value = true;
@@ -147,7 +152,38 @@ const combinedReviews = computed<CombinedReview[]>(() => {
             {{ review.title }}
           </h3>
 
-          <RichTextViewer :content="review.body" :clamp-lines="3" />
+          <!-- Spoiler alert toggle -->
+          <div
+            v-if="review.has_spoiler && !revealedSpoilers[review.id]"
+            class="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 flex items-center justify-between"
+          >
+            <span class="text-xs text-amber-800 dark:text-amber-300 font-medium">Esta resenha contém spoilers do enredo.</span>
+            <button
+              type="button"
+              @click="toggleSpoiler(review.id, true)"
+              class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
+            >
+              <Eye class="w-3.5 h-3.5" />
+              Ver mesmo assim
+            </button>
+          </div>
+
+          <!-- Review Body text -->
+          <div v-if="!review.has_spoiler || revealedSpoilers[review.id]" class="space-y-2">
+            <RichTextViewer v-if="review.body" :content="review.body" :clamp-lines="3" />
+            <p v-else class="text-xs text-slate-400 dark:text-slate-500 italic">
+              Avaliação registrada apenas por nota, sem resenha em texto.
+            </p>
+            <button
+              v-if="review.has_spoiler && revealedSpoilers[review.id]"
+              type="button"
+              @click="toggleSpoiler(review.id, false)"
+              class="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer"
+            >
+              <EyeOff class="w-3.5 h-3.5" />
+              Ocultar spoilers
+            </button>
+          </div>
         </div>
 
         <!-- Reference side box -->

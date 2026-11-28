@@ -39,7 +39,7 @@ export interface MovieReview {
   movie_id: string;
   rating: number;
   title: string | null;
-  body: string;
+  body: string | null;
   has_spoiler: boolean;
   created_at: string;
   updated_at: string;

@@ -14,7 +14,7 @@ export const movieReviewsApi = {
 
   async saveMovieReview(
     movieId: string,
-    data: { rating: number; title?: string; body: string; has_spoiler?: boolean }
+    data: { rating: number; title?: string; body?: string | null; has_spoiler?: boolean }
   ) {
     const res = await apiClient.post<{ data: MovieReview }>(`/movies/${movieId}/review`, data);
     return res.data.data;
