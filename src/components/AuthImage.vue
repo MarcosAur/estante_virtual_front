@@ -31,7 +31,7 @@ watch(
     if (!src) return;
 
     // URLs locais (prévia de upload) ou externas não precisam de autenticação
-    if (src.startsWith('blob:') || src.startsWith('data:')) {
+    if (src.startsWith('blob:') || src.startsWith('data:') || src.startsWith('http://') || src.startsWith('https://')) {
       objectUrl.value = src;
       return;
     }

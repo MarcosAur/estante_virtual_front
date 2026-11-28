@@ -2,6 +2,7 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import { useWritingsStore } from '@/stores/writings';
+import DetailLoadingState from '@/components/DetailLoadingState.vue';
 import type { WritingKind } from '@/types';
 import {
   ArrowLeft,
@@ -121,11 +122,13 @@ async function handleDelete() {
       </div>
     </div>
 
-    <!-- Loading -->
-    <div v-if="writingsStore.loading" class="text-center py-12 space-y-3">
-      <Loader2 class="w-8 h-8 animate-spin text-emerald-600 mx-auto" />
-      <p class="text-xs text-slate-500">Carregando escrita...</p>
-    </div>
+    <!-- Loading with Back Button -->
+    <DetailLoadingState
+      v-if="writingsStore.loading && !entry"
+      title="Carregando escrita..."
+      message="Buscando conteúdo da escrita em segundo plano..."
+      fallback-route="/escritas"
+    />
 
     <!-- Entry Detail View -->
     <article

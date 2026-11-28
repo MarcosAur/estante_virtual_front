@@ -1,3 +1,12 @@
+export interface PaginationMeta {
+  current_page: number;
+  from: number | null;
+  last_page: number;
+  per_page: number;
+  to: number | null;
+  total: number;
+}
+
 export type BookStatus = 'want_to_read' | 'reading' | 'read';
 export type MovieStatus = 'want_to_watch' | 'watching' | 'watched';
 

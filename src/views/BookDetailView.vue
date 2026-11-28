@@ -9,6 +9,7 @@ import ReadingTimeline from '@/components/ReadingTimeline.vue';
 import AuthImage from '@/components/AuthImage.vue';
 import RichTextEditor from '@/components/RichTextEditor.vue';
 import RichTextViewer from '@/components/RichTextViewer.vue';
+import DetailLoadingState from '@/components/DetailLoadingState.vue';
 import type { BookStatus } from '@/types';
 import {
   Upload,
@@ -154,18 +155,22 @@ async function handleDeleteBook() {
 
 <template>
   <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-    <!-- Back button -->
-    <RouterLink
-      to="/estante"
-      class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-[#94a3b8] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
-    >
-      <ArrowLeft class="w-4 h-4" />
-      Voltar para a Estante
-    </RouterLink>
-
-    <div v-if="booksStore.loading && !book" class="animate-pulse bg-white dark:bg-[#131b2e] p-8 rounded-2xl h-96"></div>
+    <DetailLoadingState
+      v-if="booksStore.loading && !book"
+      title="Carregando livro..."
+      message="Buscando detalhes do livro em segundo plano..."
+      fallback-route="/estante"
+    />
 
     <div v-else-if="book" class="space-y-8">
+      <!-- Back button -->
+      <RouterLink
+        to="/estante"
+        class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-[#94a3b8] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+      >
+        <ArrowLeft class="w-4 h-4" />
+        Voltar para a Estante
+      </RouterLink>
       <!-- Main Book Banner -->
       <div class="bg-white dark:bg-[#131b2e] rounded-2xl p-6 sm:p-8 border border-[#e2e8f0] dark:border-[#1e293b] shadow-xs flex flex-col md:flex-row gap-8 transition-colors duration-200">
         <!-- Left: Cover + Upload -->

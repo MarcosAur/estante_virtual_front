@@ -7,6 +7,7 @@ import StarRating from '@/components/StarRating.vue';
 import AuthImage from '@/components/AuthImage.vue';
 import RichTextEditor from '@/components/RichTextEditor.vue';
 import RichTextViewer from '@/components/RichTextViewer.vue';
+import DetailLoadingState from '@/components/DetailLoadingState.vue';
 import type { MovieStatus } from '@/types';
 import {
   Upload,
@@ -158,18 +159,22 @@ const formattedRuntime = computed(() => {
 
 <template>
   <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-    <!-- Back button -->
-    <RouterLink
-      to="/filmes"
-      class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-[#94a3b8] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
-    >
-      <ArrowLeft class="w-4 h-4" />
-      Voltar para Filmes
-    </RouterLink>
-
-    <div v-if="moviesStore.loading && !movie" class="animate-pulse bg-white dark:bg-[#131b2e] p-8 rounded-2xl h-96"></div>
+    <DetailLoadingState
+      v-if="moviesStore.loading && !movie"
+      title="Carregando filme..."
+      message="Buscando detalhes do filme em segundo plano..."
+      fallback-route="/filmes"
+    />
 
     <div v-else-if="movie" class="space-y-8">
+      <!-- Back button -->
+      <RouterLink
+        to="/filmes"
+        class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-[#94a3b8] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+      >
+        <ArrowLeft class="w-4 h-4" />
+        Voltar para Filmes
+      </RouterLink>
       <!-- Main Movie Banner -->
       <div class="bg-white dark:bg-[#131b2e] rounded-2xl p-6 sm:p-8 border border-[#e2e8f0] dark:border-[#1e293b] shadow-xs flex flex-col md:flex-row gap-8 transition-colors duration-200">
         <!-- Left: Poster + Upload -->
