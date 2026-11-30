@@ -5,6 +5,7 @@ import { useStatsStore } from '@/stores/stats';
 import { useBooksStore } from '@/stores/books';
 import { useAuthStore } from '@/stores/auth';
 import { moviesApi } from '@/api/movies';
+import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import type { Movie } from '@/types';
 import BookCard from '@/components/BookCard.vue';
 import MovieCard from '@/components/MovieCard.vue';
@@ -21,9 +22,11 @@ import {
 const statsStore = useStatsStore();
 const booksStore = useBooksStore();
 const authStore = useAuthStore();
+const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 
 const watchingMovies = ref<Movie[]>([]);
 const currentYear = new Date().getFullYear();
+const updatingBookId = ref<string | null>(null);
 
 onMounted(async () => {
   await Promise.all([
@@ -39,13 +42,21 @@ const stats = computed(() => statsStore.stats);
 const readingBooks = computed(() => booksStore.books);
 
 async function quickUpdateProgress(bookId: string, page: number) {
+  if (updatingBookId.value || isGlobalLoading.value) return;
   const book = readingBooks.value.find(b => b.id === bookId);
   if (book && book.pages > 0 && page > book.pages) {
     alert(`A página atual não pode ser superior ao total de páginas do livro (${book.pages}).`);
     return;
   }
-  await booksStore.updateProgress(bookId, { current_page: page });
-  await statsStore.fetchStats(currentYear);
+  updatingBookId.value = bookId;
+  try {
+    await withGlobalLoading(async () => {
+      await booksStore.updateProgress(bookId, { current_page: page });
+      await statsStore.fetchStats(currentYear);
+    }, 'Atualizando progresso de leitura...');
+  } finally {
+    updatingBookId.value = null;
+  }
 }
 </script>
 
@@ -180,8 +191,9 @@ async function quickUpdateProgress(bookId: string, page: number) {
               :value="book.current_page"
               min="0"
               :max="book.pages || 9999"
+              :disabled="updatingBookId === book.id || isGlobalLoading"
               @change="(e: any) => quickUpdateProgress(book.id, parseInt(e.target.value) || 0)"
-              class="w-16 px-2 py-1 text-xs border border-slate-300 dark:border-[#31394d] rounded bg-white dark:bg-[#131b2e] text-slate-900 dark:text-white focus:ring-1 focus:ring-emerald-500 text-center"
+              class="w-16 px-2 py-1 text-xs border border-slate-300 dark:border-[#31394d] rounded bg-white dark:bg-[#131b2e] text-slate-900 dark:text-white focus:ring-1 focus:ring-emerald-500 text-center disabled:opacity-50"
               title="Atualizar página atual"
             />
             <span class="text-[11px] text-slate-500 dark:text-[#94a3b8]">/ {{ book.pages }} pág.</span>

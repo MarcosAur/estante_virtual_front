@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import { useBooksStore } from '@/stores/books';
 import { reviewsApi } from '@/api/reviews';
+import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import StarRating from '@/components/StarRating.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import ReadingTimeline from '@/components/ReadingTimeline.vue';
@@ -24,6 +25,7 @@ import {
 const booksStore = useBooksStore();
 const route = useRoute();
 const router = useRouter();
+const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 
 const bookId = route.params.id as string;
 const book = computed(() => booksStore.currentBook);
@@ -33,6 +35,8 @@ const isUpdatingProgress = ref(false);
 const editCurrentPage = ref(0);
 const editStatus = ref<BookStatus>('want_to_read');
 const editFinishedAt = ref('');
+const updatingStatus = ref(false);
+const savingProgress = ref(false);
 
 // Review editing state
 const isWritingReview = ref(false);
@@ -41,11 +45,13 @@ const reviewTitle = ref('');
 const reviewBody = ref('');
 const reviewSpoiler = ref(false);
 const savingReview = ref(false);
+const deletingReview = ref(false);
 const showSpoiler = ref(false);
 
-// Cover upload state
+// Cover upload & delete state
 const fileInput = ref<HTMLInputElement | null>(null);
 const uploadingCover = ref(false);
+const deletingBook = ref(false);
 
 const statusOptions: { value: BookStatus; label: string }[] = [
   { value: 'want_to_read', label: 'Quero ler' },
@@ -73,33 +79,52 @@ async function loadBook() {
 }
 
 async function handleQuickStatusChange(newStatus: BookStatus) {
+  if (updatingStatus.value || isGlobalLoading.value) return;
   editStatus.value = newStatus;
-  await booksStore.updateProgress(bookId, {
-    current_page: editCurrentPage.value,
-    status: newStatus,
-  });
+  updatingStatus.value = true;
+  try {
+    await withGlobalLoading(async () => {
+      await booksStore.updateProgress(bookId, {
+        current_page: editCurrentPage.value,
+        status: newStatus,
+      });
+    }, 'Atualizando status do livro...');
+  } finally {
+    updatingStatus.value = false;
+  }
 }
 
 async function saveProgress() {
+  if (savingProgress.value || isGlobalLoading.value) return;
   if (book.value?.pages && editCurrentPage.value > book.value.pages) {
     alert(`A página atual não pode ser superior ao total de páginas do livro (${book.value.pages}).`);
     return;
   }
-  await booksStore.updateProgress(bookId, {
-    current_page: editCurrentPage.value,
-    status: editStatus.value,
-    finished_at: editFinishedAt.value || undefined,
-  });
-  isUpdatingProgress.value = false;
-  await loadBook();
+  savingProgress.value = true;
+  try {
+    await withGlobalLoading(async () => {
+      await booksStore.updateProgress(bookId, {
+        current_page: editCurrentPage.value,
+        status: editStatus.value,
+        finished_at: editFinishedAt.value || undefined,
+      });
+      isUpdatingProgress.value = false;
+      await loadBook();
+    }, 'Atualizando progresso de leitura...');
+  } finally {
+    savingProgress.value = false;
+  }
 }
 
 function triggerCoverUpload() {
+  if (uploadingCover.value || isGlobalLoading.value) return;
   fileInput.value?.click();
 }
 
 async function onFileSelected(e: Event) {
-  const files = (e.target as HTMLInputElement).files;
+  if (uploadingCover.value || isGlobalLoading.value) return;
+  const target = e.target as HTMLInputElement;
+  const files = target.files;
   if (!files || files.length === 0) return;
   const file = files[0];
   const validTypes = ['image/png', 'image/jpeg', 'image/jpg'];
@@ -107,49 +132,72 @@ async function onFileSelected(e: Event) {
 
   if (!validTypes.includes(file.type) && !validExtensions.test(file.name)) {
     alert('Formato inválido. Apenas fotos em PNG, JPG ou JPEG são permitidas.');
+    target.value = '';
     return;
   }
 
   if (file.size > 5 * 1024 * 1024) {
     alert('A foto deve ter tamanho máximo de 5 MB.');
+    target.value = '';
     return;
   }
   uploadingCover.value = true;
   try {
-    await booksStore.uploadCover(bookId, file);
-    await loadBook();
+    await withGlobalLoading(async () => {
+      await booksStore.uploadCover(bookId, file);
+      await loadBook();
+    }, 'Enviando capa...');
   } finally {
     uploadingCover.value = false;
+    target.value = '';
   }
 }
 
 async function handleSaveReview() {
-  if (!reviewBody.value.trim()) return;
+  if (!reviewBody.value.trim() || savingReview.value || isGlobalLoading.value) return;
   savingReview.value = true;
   try {
-    await reviewsApi.saveBookReview(bookId, {
-      rating: reviewRating.value,
-      title: reviewTitle.value || undefined,
-      body: reviewBody.value,
-      has_spoiler: reviewSpoiler.value,
-    });
-    isWritingReview.value = false;
-    await loadBook();
+    await withGlobalLoading(async () => {
+      await reviewsApi.saveBookReview(bookId, {
+        rating: reviewRating.value,
+        title: reviewTitle.value || undefined,
+        body: reviewBody.value,
+        has_spoiler: reviewSpoiler.value,
+      });
+      isWritingReview.value = false;
+      await loadBook();
+    }, 'Salvando resenha...');
   } finally {
     savingReview.value = false;
   }
 }
 
 async function handleDeleteReview() {
+  if (deletingReview.value || isGlobalLoading.value) return;
   if (!confirm('Deseja realmente excluir sua resenha?')) return;
-  await reviewsApi.deleteBookReview(bookId);
-  await loadBook();
+  deletingReview.value = true;
+  try {
+    await withGlobalLoading(async () => {
+      await reviewsApi.deleteBookReview(bookId);
+      await loadBook();
+    }, 'Excluindo resenha...');
+  } finally {
+    deletingReview.value = false;
+  }
 }
 
 async function handleDeleteBook() {
+  if (deletingBook.value || isGlobalLoading.value) return;
   if (!confirm('Tem certeza de que deseja remover este livro da sua estante?')) return;
-  await booksStore.deleteBook(bookId);
-  router.push('/estante');
+  deletingBook.value = true;
+  try {
+    await withGlobalLoading(async () => {
+      await booksStore.deleteBook(bookId);
+      router.push('/estante');
+    }, 'Excluindo livro...');
+  } finally {
+    deletingBook.value = false;
+  }
 }
 </script>
 
@@ -236,7 +284,8 @@ async function handleDeleteBook() {
                 </RouterLink>
                 <button
                   @click="handleDeleteBook"
-                  class="p-2 text-slate-500 dark:text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors cursor-pointer"
+                  :disabled="deletingBook || isGlobalLoading"
+                  class="p-2 text-slate-500 dark:text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                   title="Remover da estante"
                 >
                   <Trash2 class="w-4 h-4" />
@@ -272,8 +321,9 @@ async function handleDeleteBook() {
                 v-for="opt in statusOptions"
                 :key="opt.value"
                 @click="handleQuickStatusChange(opt.value)"
+                :disabled="updatingStatus || isGlobalLoading"
                 type="button"
-                class="py-2 px-3 text-xs sm:text-sm font-semibold rounded-xl border transition-all text-center cursor-pointer"
+                class="py-2 px-3 text-xs sm:text-sm font-semibold rounded-xl border transition-all text-center cursor-pointer disabled:opacity-50"
                 :class="[
                   book.status === opt.value
                     ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
@@ -338,9 +388,10 @@ async function handleDeleteBook() {
               <div class="flex justify-end gap-2">
                 <button
                   @click="saveProgress"
-                  class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
+                  :disabled="savingProgress || isGlobalLoading"
+                  class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
-                  Salvar Progresso
+                  {{ savingProgress ? 'Salvando...' : 'Salvar Progresso' }}
                 </button>
               </div>
             </div>
@@ -391,7 +442,8 @@ async function handleDeleteBook() {
             </button>
             <button
               @click="handleDeleteReview"
-              class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
+              :disabled="deletingReview || isGlobalLoading"
+              class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
               title="Excluir resenha"
             >
               <Trash2 class="w-4 h-4" />

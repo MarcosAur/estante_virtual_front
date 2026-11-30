@@ -2,6 +2,7 @@
 import { ref, onMounted, computed, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useWritingsStore } from '@/stores/writings';
+import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import type { WritingEntry, WritingKind } from '@/types';
 import DataTable, { type Column } from '@/components/DataTable.vue';
 import PaginationControls from '@/components/PaginationControls.vue';
@@ -26,6 +27,7 @@ import {
 } from 'lucide-vue-next';
 
 const writingsStore = useWritingsStore();
+const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 
 const kindOptions: { value: WritingKind | 'all'; label: string; icon: any }[] = [
   { value: 'all', label: 'Todas', icon: Feather },
@@ -83,11 +85,13 @@ function confirmDelete(entry: WritingEntry) {
 }
 
 async function handleDelete() {
-  if (!itemToDelete.value) return;
+  if (!itemToDelete.value || isDeleting.value || isGlobalLoading.value) return;
   isDeleting.value = true;
   try {
-    await writingsStore.deleteWriting(itemToDelete.value.id);
-    itemToDelete.value = null;
+    await withGlobalLoading(async () => {
+      await writingsStore.deleteWriting(itemToDelete.value!.id);
+      itemToDelete.value = null;
+    }, 'Excluindo escrita...');
   } catch (err) {
     console.error('Erro ao excluir escrita:', err);
   } finally {

@@ -13,7 +13,11 @@ export const authApi = {
   },
 
   async refresh() {
-    const res = await apiClient.post<{ user: User; token: string; expires_in: number }>('/auth/refresh');
+    const res = await apiClient.post<{ user: User; token: string; expires_in: number }>(
+      '/auth/refresh',
+      undefined,
+      { skipGlobalLoading: true }
+    );
     return res.data;
   },
 

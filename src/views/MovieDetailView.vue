@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import { useMoviesStore } from '@/stores/movies';
 import { movieReviewsApi } from '@/api/movieReviews';
+import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import StarRating from '@/components/StarRating.vue';
 import AuthImage from '@/components/AuthImage.vue';
 import RichTextEditor from '@/components/RichTextEditor.vue';
@@ -24,6 +25,7 @@ import {
 const moviesStore = useMoviesStore();
 const route = useRoute();
 const router = useRouter();
+const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 
 const movieId = route.params.id as string;
 const movie = computed(() => moviesStore.currentMovie);
@@ -31,6 +33,7 @@ const movie = computed(() => moviesStore.currentMovie);
 // Status editing
 const editStatus = ref<MovieStatus>('want_to_watch');
 const editWatchedAt = ref('');
+const updatingStatus = ref(false);
 
 // Review editing state
 const isWritingReview = ref(false);
@@ -39,11 +42,13 @@ const reviewTitle = ref('');
 const reviewBody = ref('');
 const reviewSpoiler = ref(false);
 const savingReview = ref(false);
+const deletingReview = ref(false);
 const showSpoiler = ref(false);
 
-// Poster upload state
+// Poster upload & delete state
 const fileInput = ref<HTMLInputElement | null>(null);
 const uploadingPoster = ref(false);
+const deletingMovie = ref(false);
 
 const statusOptions: { value: MovieStatus; label: string }[] = [
   { value: 'want_to_watch', label: 'Quero assistir' },
@@ -70,19 +75,29 @@ async function loadMovie() {
 }
 
 async function handleQuickStatusChange(newStatus: MovieStatus) {
+  if (updatingStatus.value || isGlobalLoading.value) return;
   editStatus.value = newStatus;
-  await moviesStore.updateStatus(movieId, {
-    status: newStatus,
-    watched_at: newStatus === 'watched' ? (editWatchedAt.value || new Date().toISOString().split('T')[0]) : undefined,
-  });
-  await loadMovie();
+  updatingStatus.value = true;
+  try {
+    await withGlobalLoading(async () => {
+      await moviesStore.updateStatus(movieId, {
+        status: newStatus,
+        watched_at: newStatus === 'watched' ? (editWatchedAt.value || new Date().toISOString().split('T')[0]) : undefined,
+      });
+      await loadMovie();
+    }, 'Atualizando status do filme...');
+  } finally {
+    updatingStatus.value = false;
+  }
 }
 
 function triggerPosterUpload() {
+  if (uploadingPoster.value || isGlobalLoading.value) return;
   fileInput.value?.click();
 }
 
 async function onFileSelected(e: Event) {
+  if (uploadingPoster.value || isGlobalLoading.value) return;
   const target = e.target as HTMLInputElement;
   const files = target.files;
   if (!files || files.length === 0) return;
@@ -103,8 +118,10 @@ async function onFileSelected(e: Event) {
   }
   uploadingPoster.value = true;
   try {
-    await moviesStore.uploadPoster(movieId, file);
-    await loadMovie();
+    await withGlobalLoading(async () => {
+      await moviesStore.uploadPoster(movieId, file);
+      await loadMovie();
+    }, 'Enviando pôster...');
   } catch (err: any) {
     const errorMsg =
       err.response?.data?.errors?.poster?.[0] ||
@@ -118,32 +135,50 @@ async function onFileSelected(e: Event) {
 }
 
 async function handleSaveReview() {
-  if (!reviewRating.value) return;
+  if (!reviewRating.value || savingReview.value || isGlobalLoading.value) return;
   savingReview.value = true;
   try {
-    await movieReviewsApi.saveMovieReview(movieId, {
-      rating: reviewRating.value,
-      title: reviewTitle.value.trim() || undefined,
-      body: reviewBody.value.trim() ? reviewBody.value.trim() : null,
-      has_spoiler: reviewSpoiler.value,
-    });
-    isWritingReview.value = false;
-    await loadMovie();
+    await withGlobalLoading(async () => {
+      await movieReviewsApi.saveMovieReview(movieId, {
+        rating: reviewRating.value,
+        title: reviewTitle.value.trim() || undefined,
+        body: reviewBody.value.trim() ? reviewBody.value.trim() : null,
+        has_spoiler: reviewSpoiler.value,
+      });
+      isWritingReview.value = false;
+      await loadMovie();
+    }, 'Salvando avaliação do filme...');
   } finally {
     savingReview.value = false;
   }
 }
 
 async function handleDeleteReview() {
+  if (deletingReview.value || isGlobalLoading.value) return;
   if (!confirm('Deseja realmente excluir sua avaliação deste filme?')) return;
-  await movieReviewsApi.deleteMovieReview(movieId);
-  await loadMovie();
+  deletingReview.value = true;
+  try {
+    await withGlobalLoading(async () => {
+      await movieReviewsApi.deleteMovieReview(movieId);
+      await loadMovie();
+    }, 'Excluindo avaliação...');
+  } finally {
+    deletingReview.value = false;
+  }
 }
 
 async function handleDeleteMovie() {
+  if (deletingMovie.value || isGlobalLoading.value) return;
   if (!confirm('Tem certeza de que deseja remover este filme da sua cineclube?')) return;
-  await moviesStore.deleteMovie(movieId);
-  router.push('/filmes');
+  deletingMovie.value = true;
+  try {
+    await withGlobalLoading(async () => {
+      await moviesStore.deleteMovie(movieId);
+      router.push('/filmes');
+    }, 'Excluindo filme...');
+  } finally {
+    deletingMovie.value = false;
+  }
 }
 
 const formattedRuntime = computed(() => {
@@ -244,7 +279,8 @@ const formattedRuntime = computed(() => {
                 </RouterLink>
                 <button
                   @click="handleDeleteMovie"
-                  class="p-2 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors"
+                  :disabled="deletingMovie || isGlobalLoading"
+                  class="p-2 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors disabled:opacity-50"
                   title="Excluir filme"
                 >
                   <Trash2 class="w-4 h-4" />
@@ -302,8 +338,9 @@ const formattedRuntime = computed(() => {
                 v-for="opt in statusOptions"
                 :key="opt.value"
                 @click="handleQuickStatusChange(opt.value)"
+                :disabled="updatingStatus || isGlobalLoading"
                 type="button"
-                class="py-2 px-3 text-xs sm:text-sm font-semibold rounded-xl border transition-all text-center"
+                class="py-2 px-3 text-xs sm:text-sm font-semibold rounded-xl border transition-all text-center disabled:opacity-50"
                 :class="[
                   movie.status === opt.value
                     ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
@@ -337,7 +374,8 @@ const formattedRuntime = computed(() => {
             </button>
             <button
               @click="handleDeleteReview"
-              class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30"
+              :disabled="deletingReview || isGlobalLoading"
+              class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-50"
               title="Excluir avaliação"
             >
               <Trash2 class="w-4 h-4" />

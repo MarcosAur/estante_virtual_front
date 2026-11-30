@@ -4,6 +4,7 @@ import { useRoute, useRouter, RouterLink } from 'vue-router';
 import { moviesApi } from '@/api/movies';
 import { tagsApi } from '@/api/tags';
 import { useMoviesStore } from '@/stores/movies';
+import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import type { MovieStatus, Tag } from '@/types';
 import { ArrowLeft, Check, Upload, Trash2 } from 'lucide-vue-next';
 import AuthImage from '@/components/AuthImage.vue';
@@ -11,6 +12,7 @@ import AuthImage from '@/components/AuthImage.vue';
 const route = useRoute();
 const router = useRouter();
 const moviesStore = useMoviesStore();
+const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 
 const isEditing = computed(() => !!route.params.id);
 const movieId = computed(() => route.params.id as string);
@@ -137,13 +139,15 @@ function removePoster() {
 }
 
 async function handleCreateTag() {
-  if (!newTagName.value.trim()) return;
+  if (!newTagName.value.trim() || creatingTag.value || isGlobalLoading.value) return;
   creatingTag.value = true;
   try {
-    const created = await tagsApi.createTag({ name: newTagName.value.trim() });
-    availableTags.value.push(created);
-    selectedTagIds.value.push(created.id);
-    newTagName.value = '';
+    await withGlobalLoading(async () => {
+      const created = await tagsApi.createTag({ name: newTagName.value.trim() });
+      availableTags.value.push(created);
+      selectedTagIds.value.push(created.id);
+      newTagName.value = '';
+    }, 'Criando tag...');
   } catch (err: any) {
     alert(err.response?.data?.message || 'Erro ao criar tag');
   } finally {
@@ -161,6 +165,7 @@ function toggleTag(tagId: string) {
 }
 
 async function handleSubmit() {
+  if (saving.value || isGlobalLoading.value) return;
   if (posterError.value) {
     error.value = posterError.value;
     return;
@@ -168,34 +173,37 @@ async function handleSubmit() {
   error.value = '';
   saving.value = true;
   try {
-    const payload: any = {
-      title: title.value,
-      director: director.value || null,
-      year: year.value || null,
-      runtime_minutes: runtimeMinutes.value || 0,
-      genre: genre.value || null,
-      status: status.value,
-      synopsis: synopsis.value || null,
-      tmdb_id: tmdbId.value || null,
-      tag_ids: selectedTagIds.value,
-    };
+    const loadingMsg = isEditing.value ? 'Atualizando filme...' : 'Salvando filme...';
+    await withGlobalLoading(async () => {
+      const payload: any = {
+        title: title.value,
+        director: director.value || null,
+        year: year.value || null,
+        runtime_minutes: runtimeMinutes.value || 0,
+        genre: genre.value || null,
+        status: status.value,
+        synopsis: synopsis.value || null,
+        tmdb_id: tmdbId.value || null,
+        tag_ids: selectedTagIds.value,
+      };
 
-    if (posterFile.value) {
-      payload.poster = posterFile.value;
-    } else if (externalPosterUrl.value) {
-      payload.poster_url = externalPosterUrl.value;
-    }
-
-    if (isEditing.value) {
-      if (removePosterRequested.value && !posterFile.value && !externalPosterUrl.value) {
-        await moviesStore.deletePoster(movieId.value);
+      if (posterFile.value) {
+        payload.poster = posterFile.value;
+      } else if (externalPosterUrl.value) {
+        payload.poster_url = externalPosterUrl.value;
       }
-      await moviesStore.updateMovie(movieId.value, payload);
-      router.push(`/filmes/${movieId.value}`);
-    } else {
-      const created = await moviesStore.createMovie(payload);
-      router.push(`/filmes/${created.id}`);
-    }
+
+      if (isEditing.value) {
+        if (removePosterRequested.value && !posterFile.value && !externalPosterUrl.value) {
+          await moviesStore.deletePoster(movieId.value);
+        }
+        await moviesStore.updateMovie(movieId.value, payload);
+        router.push(`/filmes/${movieId.value}`);
+      } else {
+        const created = await moviesStore.createMovie(payload);
+        router.push(`/filmes/${created.id}`);
+      }
+    }, loadingMsg);
   } catch (err: any) {
     error.value =
       err.response?.data?.errors?.poster?.[0] ||

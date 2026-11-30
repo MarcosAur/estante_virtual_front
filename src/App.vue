@@ -2,6 +2,7 @@
 import { onMounted } from 'vue';
 import { RouterView } from 'vue-router';
 import Navbar from '@/components/Navbar.vue';
+import GlobalLoadingOverlay from '@/components/GlobalLoadingOverlay.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useTheme } from '@/composables/useTheme';
 
@@ -17,6 +18,7 @@ onMounted(async () => {
 
 <template>
   <div class="min-h-screen flex flex-col bg-[#f8fafc] dark:bg-[#0b1326] text-[#0f172a] dark:text-[#f8fafc] transition-colors duration-200">
+    <GlobalLoadingOverlay />
     <Navbar />
     <main class="flex-1">
       <RouterView />

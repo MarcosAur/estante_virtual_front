@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useSuggestionsStore } from '@/stores/suggestions';
+import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import AddToShelfModal from '@/components/AddToShelfModal.vue';
 import type { SuggestedMedia } from '@/types';
 import {
@@ -20,6 +21,7 @@ import {
 } from 'lucide-vue-next';
 
 const suggestionsStore = useSuggestionsStore();
+const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 
 const selectedType = 'movie' as const;
 const promptText = ref('');
@@ -129,21 +131,24 @@ function onFormSubmit() {
 }
 
 async function executeGenerate() {
+  if (suggestionsStore.generating || isGlobalLoading.value) return;
   selectedIds.value = [];
   toastMessage.value = null;
 
   try {
-    await suggestionsStore.generate(
-      'movie',
-      promptText.value.trim(),
-      useHistory.value,
-      selectedStreamings.value
-    );
-    promptText.value = '';
-    toastMessage.value = {
-      type: 'success',
-      text: 'Novas sugestões de filmes geradas com sucesso pela IA!',
-    };
+    await withGlobalLoading(async () => {
+      await suggestionsStore.generate(
+        'movie',
+        promptText.value.trim(),
+        useHistory.value,
+        selectedStreamings.value
+      );
+      promptText.value = '';
+      toastMessage.value = {
+        type: 'success',
+        text: 'Novas sugestões de filmes geradas com sucesso pela IA!',
+      };
+    }, 'Gerando sugestões com IA...');
   } catch (err: any) {
     toastMessage.value = {
       type: 'error',
@@ -153,16 +158,19 @@ async function executeGenerate() {
 }
 
 async function handleRejectItem(item: SuggestedMedia) {
+  if (rejectingId.value || isGlobalLoading.value) return;
   rejectingId.value = item.id;
   try {
-    await suggestionsStore.rejectSingleItem(item.id);
-    const idx = selectedIds.value.indexOf(item.id);
-    if (idx > -1) selectedIds.value.splice(idx, 1);
+    await withGlobalLoading(async () => {
+      await suggestionsStore.rejectSingleItem(item.id);
+      const idx = selectedIds.value.indexOf(item.id);
+      if (idx > -1) selectedIds.value.splice(idx, 1);
 
-    toastMessage.value = {
-      type: 'success',
-      text: `«${item.title}» rejeitado e adicionado ao cache para não ser sugerido novamente.`,
-    };
+      toastMessage.value = {
+        type: 'success',
+        text: `«${item.title}» rejeitado e adicionado ao cache para não ser sugerido novamente.`,
+      };
+    }, 'Processando rejeição...');
   } catch (err: any) {
     toastMessage.value = {
       type: 'error',
@@ -190,22 +198,25 @@ function closeModal() {
 }
 
 async function handleConfirmModal(status: string) {
+  if (suggestionsStore.importing || isGlobalLoading.value) return;
   if (modalTargetItem.value) {
     // Individual import
     const item = modalTargetItem.value;
     try {
-      const updated = await suggestionsStore.importSingleItem(item.id, status);
-      closeModal();
-      const shelfPath = `/filmes/${updated.mediable_id}`;
-      toastMessage.value = {
-        type: 'success',
-        text: `«${item.title}» adicionado aos filmes com sucesso!`,
-        link: shelfPath,
-        linkText: 'Ver nos Filmes',
-      };
-      // Remove from batch selection if it was selected
-      const idx = selectedIds.value.indexOf(item.id);
-      if (idx > -1) selectedIds.value.splice(idx, 1);
+      await withGlobalLoading(async () => {
+        const updated = await suggestionsStore.importSingleItem(item.id, status);
+        closeModal();
+        const shelfPath = `/filmes/${updated.mediable_id}`;
+        toastMessage.value = {
+          type: 'success',
+          text: `«${item.title}» adicionado aos filmes com sucesso!`,
+          link: shelfPath,
+          linkText: 'Ver nos Filmes',
+        };
+        // Remove from batch selection if it was selected
+        const idx = selectedIds.value.indexOf(item.id);
+        if (idx > -1) selectedIds.value.splice(idx, 1);
+      }, 'Importando filme para a estante...');
     } catch (err: any) {
       toastMessage.value = {
         type: 'error',
@@ -215,23 +226,26 @@ async function handleConfirmModal(status: string) {
   } else {
     // Batch import
     if (!currentSuggestion.value) return;
+    const suggestionId = currentSuggestion.value.id;
     const idsToImport = [...selectedIds.value];
     try {
-      const res = await suggestionsStore.importBatch(currentSuggestion.value.id, idsToImport, status);
-      closeModal();
-      clearSelection();
+      await withGlobalLoading(async () => {
+        const res = await suggestionsStore.importBatch(suggestionId, idsToImport, status);
+        closeModal();
+        clearSelection();
 
-      let msg = `${res.created_count} filme(s) adicionado(s) com sucesso!`;
-      if (res.skipped_count > 0) {
-        msg += ` (${res.skipped_count} já estavam catalogados e foram ignorados).`;
-      }
+        let msg = `${res.created_count} filme(s) adicionado(s) com sucesso!`;
+        if (res.skipped_count > 0) {
+          msg += ` (${res.skipped_count} já estavam catalogados e foram ignorados).`;
+        }
 
-      toastMessage.value = {
-        type: 'success',
-        text: msg,
-        link: '/filmes',
-        linkText: 'Abrir Filmes',
-      };
+        toastMessage.value = {
+          type: 'success',
+          text: msg,
+          link: '/filmes',
+          linkText: 'Abrir Filmes',
+        };
+      }, 'Importando filmes para a estante...');
     } catch (err: any) {
       toastMessage.value = {
         type: 'error',

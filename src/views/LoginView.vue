@@ -2,11 +2,13 @@
 import { ref, onMounted } from 'vue';
 import { useRouter, useRoute, RouterLink } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import { BookOpen } from 'lucide-vue-next';
 
 const authStore = useAuthStore();
 const router = useRouter();
 const route = useRoute();
+const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 const allowRegistration = import.meta.env.VITE_ENABLE_REGISTER !== 'false';
 
 const email = ref('');
@@ -21,11 +23,14 @@ onMounted(() => {
 });
 
 async function handleSubmit() {
+  if (authStore.loading || isGlobalLoading.value) return;
   error.value = '';
   sessionExpired.value = false;
   try {
-    await authStore.login({ email: email.value, password: password.value });
-    router.push('/');
+    await withGlobalLoading(async () => {
+      await authStore.login({ email: email.value, password: password.value });
+      router.push('/');
+    }, 'Entrando...');
   } catch (err: any) {
     if (err.response?.data?.errors?.email) {
       error.value = err.response.data.errors.email[0];

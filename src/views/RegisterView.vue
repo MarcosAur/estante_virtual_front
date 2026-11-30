@@ -2,10 +2,12 @@
 import { ref } from 'vue';
 import { useRouter, RouterLink } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import { BookOpen } from 'lucide-vue-next';
 
 const authStore = useAuthStore();
 const router = useRouter();
+const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 const allowRegistration = import.meta.env.VITE_ENABLE_REGISTER !== 'false';
 
 const name = ref('');
@@ -15,6 +17,7 @@ const passwordConfirmation = ref('');
 const error = ref('');
 
 async function handleSubmit() {
+  if (authStore.loading || isGlobalLoading.value) return;
   error.value = '';
   if (password.value !== passwordConfirmation.value) {
     error.value = 'A confirmação de senha não coincide com a senha informada.';
@@ -27,13 +30,15 @@ async function handleSubmit() {
   }
 
   try {
-    await authStore.register({
-      name: name.value,
-      email: email.value,
-      password: password.value,
-      password_confirmation: passwordConfirmation.value,
-    });
-    router.push('/');
+    await withGlobalLoading(async () => {
+      await authStore.register({
+        name: name.value,
+        email: email.value,
+        password: password.value,
+        password_confirmation: passwordConfirmation.value,
+      });
+      router.push('/');
+    }, 'Criando conta...');
   } catch (err: any) {
     if (err.response?.data?.errors) {
       const messages = Object.values(err.response.data.errors).flat();

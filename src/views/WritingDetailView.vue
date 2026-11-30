@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import { useWritingsStore } from '@/stores/writings';
 import DetailLoadingState from '@/components/DetailLoadingState.vue';
+import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import type { WritingKind } from '@/types';
 import {
   ArrowLeft,
@@ -21,6 +22,7 @@ import {
 const route = useRoute();
 const router = useRouter();
 const writingsStore = useWritingsStore();
+const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 
 const writingId = computed(() => route.params.id as string);
 const entry = computed(() => writingsStore.currentEntry);
@@ -77,11 +79,13 @@ function formatDate(isoDate?: string): string {
 }
 
 async function handleDelete() {
-  if (!entry.value) return;
+  if (!entry.value || isDeleting.value || isGlobalLoading.value) return;
   isDeleting.value = true;
   try {
-    await writingsStore.deleteWriting(entry.value.id);
-    router.push('/escritas');
+    await withGlobalLoading(async () => {
+      await writingsStore.deleteWriting(entry.value!.id);
+      router.push('/escritas');
+    }, 'Excluindo escrita...');
   } catch (err) {
     console.error('Erro ao excluir escrita:', err);
   } finally {

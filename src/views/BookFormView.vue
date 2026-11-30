@@ -4,6 +4,7 @@ import { useRoute, useRouter, RouterLink } from 'vue-router';
 import { booksApi } from '@/api/books';
 import { tagsApi } from '@/api/tags';
 import { useBooksStore } from '@/stores/books';
+import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import type { BookStatus, Tag } from '@/types';
 import { ArrowLeft, Check, Upload, Trash2 } from 'lucide-vue-next';
 import AuthImage from '@/components/AuthImage.vue';
@@ -11,6 +12,7 @@ import AuthImage from '@/components/AuthImage.vue';
 const route = useRoute();
 const router = useRouter();
 const booksStore = useBooksStore();
+const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 
 const isEditing = computed(() => !!route.params.id);
 const bookId = computed(() => route.params.id as string);
@@ -133,13 +135,15 @@ function removeSelectedCover() {
 }
 
 async function handleCreateTag() {
-  if (!newTagName.value.trim()) return;
+  if (!newTagName.value.trim() || creatingTag.value || isGlobalLoading.value) return;
   creatingTag.value = true;
   try {
-    const created = await tagsApi.createTag({ name: newTagName.value.trim() });
-    availableTags.value.push(created);
-    selectedTagIds.value.push(created.id);
-    newTagName.value = '';
+    await withGlobalLoading(async () => {
+      const created = await tagsApi.createTag({ name: newTagName.value.trim() });
+      availableTags.value.push(created);
+      selectedTagIds.value.push(created.id);
+      newTagName.value = '';
+    }, 'Criando tag...');
   } catch (err: any) {
     alert(err.response?.data?.message || 'Erro ao criar tag');
   } finally {
@@ -157,41 +161,44 @@ function toggleTag(tagId: string) {
 }
 
 async function handleSubmit() {
-  if (coverError.value) {
+  if (saving.value || isGlobalLoading.value || coverError.value) {
     return;
   }
   error.value = '';
   saving.value = true;
   try {
-    const payload = {
-      title: title.value,
-      author: author.value,
-      isbn: isbn.value || undefined,
-      publisher: publisher.value || undefined,
-      year: year.value || undefined,
-      pages: pages.value || 0,
-      status: status.value,
-      synopsis: synopsis.value || undefined,
-      tag_ids: selectedTagIds.value,
-    };
+    const loadingMsg = isEditing.value ? 'Atualizando livro...' : 'Salvando livro...';
+    await withGlobalLoading(async () => {
+      const payload = {
+        title: title.value,
+        author: author.value,
+        isbn: isbn.value || undefined,
+        publisher: publisher.value || undefined,
+        year: year.value || undefined,
+        pages: pages.value || 0,
+        status: status.value,
+        synopsis: synopsis.value || undefined,
+        tag_ids: selectedTagIds.value,
+      };
 
-    let targetBookId: string;
-    if (isEditing.value) {
-      const updated = await booksStore.updateBook(bookId.value, payload);
-      targetBookId = updated.id;
-      if (removeCoverRequested.value) {
-        await booksStore.deleteCover(targetBookId);
+      let targetBookId: string;
+      if (isEditing.value) {
+        const updated = await booksStore.updateBook(bookId.value, payload);
+        targetBookId = updated.id;
+        if (removeCoverRequested.value) {
+          await booksStore.deleteCover(targetBookId);
+        }
+      } else {
+        const created = await booksStore.createBook(payload);
+        targetBookId = created.id;
       }
-    } else {
-      const created = await booksStore.createBook(payload);
-      targetBookId = created.id;
-    }
 
-    if (coverFile.value) {
-      await booksStore.uploadCover(targetBookId, coverFile.value);
-    }
+      if (coverFile.value) {
+        await booksStore.uploadCover(targetBookId, coverFile.value);
+      }
 
-    router.push(`/livros/${targetBookId}`);
+      router.push(`/livros/${targetBookId}`);
+    }, loadingMsg);
   } catch (err: any) {
     if (err.response?.data?.errors) {
       error.value = Object.values(err.response.data.errors).flat().join(' ');

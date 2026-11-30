@@ -1,9 +1,30 @@
-import axios from 'axios';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
+import {
+  isMutatingMethod,
+  resolveLoadingMessage,
+  startGlobalLoading,
+  stopGlobalLoading,
+} from '@/composables/useGlobalLoading';
+
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    skipGlobalLoading?: boolean;
+    loadingMessage?: string;
+  }
+}
 
 let routerInstance: any = null;
+const trackedConfigs = new WeakSet<object>();
 
 export function setApiRouter(router: any) {
   routerInstance = router;
+}
+
+function finalizeTrackedRequest(config?: object) {
+  if (config && trackedConfigs.has(config)) {
+    trackedConfigs.delete(config);
+    stopGlobalLoading();
+  }
 }
 
 export const apiClient = axios.create({
@@ -58,6 +79,32 @@ apiClient.interceptors.response.use(
         window.location.href = loginUrl;
       }
     }
+    return Promise.reject(error);
+  }
+);
+
+apiClient.interceptors.request.use(
+  (config: InternalAxiosRequestConfig) => {
+    if (!config.skipGlobalLoading && isMutatingMethod(config.method) && !trackedConfigs.has(config)) {
+      trackedConfigs.add(config);
+      const message = config.loadingMessage || resolveLoadingMessage(config.method, config.url);
+      startGlobalLoading(message);
+    }
+    return config;
+  },
+  (error) => {
+    finalizeTrackedRequest(error?.config);
+    return Promise.reject(error);
+  }
+);
+
+apiClient.interceptors.response.use(
+  (response) => {
+    finalizeTrackedRequest(response?.config);
+    return response;
+  },
+  (error) => {
+    finalizeTrackedRequest(error?.config);
     return Promise.reject(error);
   }
 );

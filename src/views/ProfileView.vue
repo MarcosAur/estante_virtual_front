@@ -4,12 +4,14 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useBooksStore } from '@/stores/books';
 import { useStatsStore } from '@/stores/stats';
+import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import { User, Shield, Trash2, Key, AlertTriangle, Check } from 'lucide-vue-next';
 
 const authStore = useAuthStore();
 const booksStore = useBooksStore();
 const statsStore = useStatsStore();
 const router = useRouter();
+const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 
 const name = ref('');
 const email = ref('');
@@ -33,6 +35,7 @@ onMounted(() => {
 });
 
 async function handleUpdateProfile() {
+  if (saving.value || isGlobalLoading.value) return;
   message.value = '';
   error.value = '';
 
@@ -53,16 +56,18 @@ async function handleUpdateProfile() {
 
   saving.value = true;
   try {
-    const res = await authStore.updateProfile({
-      name: name.value,
-      email: email.value,
-      current_password: currentPassword.value || undefined,
-      new_password: newPassword.value || undefined,
-    });
-    message.value = res.message || 'Perfil atualizado com sucesso!';
-    currentPassword.value = '';
-    newPassword.value = '';
-    newPasswordConfirmation.value = '';
+    await withGlobalLoading(async () => {
+      const res = await authStore.updateProfile({
+        name: name.value,
+        email: email.value,
+        current_password: currentPassword.value || undefined,
+        new_password: newPassword.value || undefined,
+      });
+      message.value = res.message || 'Perfil atualizado com sucesso!';
+      currentPassword.value = '';
+      newPassword.value = '';
+      newPasswordConfirmation.value = '';
+    }, 'Atualizando perfil...');
   } catch (err: any) {
     if (err.response?.data?.errors) {
       error.value = Object.values(err.response.data.errors).flat().join(' ');
@@ -75,13 +80,15 @@ async function handleUpdateProfile() {
 }
 
 async function handleDeleteAccount() {
-  if (deleteConfirmText.value !== 'EXCLUIR') return;
+  if (deleteConfirmText.value !== 'EXCLUIR' || deleting.value || isGlobalLoading.value) return;
   deleting.value = true;
   try {
-    await authStore.deleteAccount();
-    booksStore.reset();
-    statsStore.reset();
-    router.push('/login');
+    await withGlobalLoading(async () => {
+      await authStore.deleteAccount();
+      booksStore.reset();
+      statsStore.reset();
+      router.push('/login');
+    }, 'Excluindo conta...');
   } catch (err: any) {
     alert(err.response?.data?.message || 'Erro ao excluir conta.');
   } finally {

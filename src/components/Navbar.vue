@@ -8,6 +8,7 @@ import { useStatsStore } from '@/stores/stats';
 import { useSuggestionsStore } from '@/stores/suggestions';
 import { useWritingsStore } from '@/stores/writings';
 import { useTheme } from '@/composables/useTheme';
+import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import {
   LayoutDashboard,
   BookOpen,
@@ -31,17 +32,27 @@ const suggestionsStore = useSuggestionsStore();
 const writingsStore = useWritingsStore();
 const router = useRouter();
 const { theme, toggleTheme } = useTheme();
+const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 
 const isMobileMenuOpen = ref(false);
+const loggingOut = ref(false);
 
 async function handleLogout() {
-  await authStore.logout();
-  booksStore.reset();
-  moviesStore.reset();
-  statsStore.reset();
-  suggestionsStore.reset();
-  writingsStore.reset();
-  router.push('/login');
+  if (loggingOut.value || isGlobalLoading.value) return;
+  loggingOut.value = true;
+  try {
+    await withGlobalLoading(async () => {
+      await authStore.logout();
+      booksStore.reset();
+      moviesStore.reset();
+      statsStore.reset();
+      suggestionsStore.reset();
+      writingsStore.reset();
+      router.push('/login');
+    }, 'Encerrando sessão...');
+  } finally {
+    loggingOut.value = false;
+  }
 }
 </script>
 
@@ -150,7 +161,8 @@ async function handleLogout() {
 
             <button
               @click="handleLogout"
-              class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors"
+              :disabled="loggingOut || isGlobalLoading"
+              class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors disabled:opacity-50"
               title="Sair"
             >
               <LogOut class="w-4 h-4" />
@@ -259,7 +271,8 @@ async function handleLogout() {
         </RouterLink>
         <button
           @click="handleLogout"
-          class="text-sm font-medium text-rose-600 flex items-center gap-1"
+          :disabled="loggingOut || isGlobalLoading"
+          class="text-sm font-medium text-rose-600 flex items-center gap-1 disabled:opacity-50"
         >
           <LogOut class="w-4 h-4" />
           Sair

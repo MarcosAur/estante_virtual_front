@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { apiClient, setApiRouter } from '../client';
+import { useGlobalLoading, resetGlobalLoading } from '@/composables/useGlobalLoading';
 
 describe('apiClient authentication & token expiration handling', () => {
   const originalLocation = window.location;
 
   beforeEach(() => {
     localStorage.clear();
+    resetGlobalLoading();
     vi.restoreAllMocks();
 
     delete (window as any).location;
@@ -94,5 +96,59 @@ describe('apiClient authentication & token expiration handling', () => {
     const baseUrl = import.meta.env.BASE_URL || '/';
     const cleanBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
     expect(window.location.href).toBe(`${cleanBase}/login?session_expired=1`);
+  });
+});
+
+describe('apiClient global mutation loading interceptors', () => {
+  beforeEach(() => {
+    resetGlobalLoading();
+  });
+
+  afterEach(() => {
+    resetGlobalLoading();
+  });
+
+  it('activates global loading on POST/PUT/PATCH/DELETE and clears on response', async () => {
+    const { isGlobalLoading, globalLoadingMessage } = useGlobalLoading();
+    const reqFulfilled = (apiClient.interceptors.request as any).handlers[1].fulfilled;
+    const resFulfilled = (apiClient.interceptors.response as any).handlers[1].fulfilled;
+
+    const postConfig = { method: 'post', url: '/movies', headers: {} as any };
+    reqFulfilled(postConfig);
+    expect(isGlobalLoading.value).toBe(true);
+    expect(globalLoadingMessage.value).toBe('Salvando filme...');
+
+    resFulfilled({ config: postConfig, data: {} });
+    expect(isGlobalLoading.value).toBe(false);
+  });
+
+  it('clears global loading safely when a tracked mutating request fails', async () => {
+    const { isGlobalLoading, activeRequests } = useGlobalLoading();
+    const reqFulfilled = (apiClient.interceptors.request as any).handlers[1].fulfilled;
+    const resRejected = (apiClient.interceptors.response as any).handlers[1].rejected;
+
+    const uploadConfig = { method: 'post', url: '/movies/1/poster', headers: {} as any };
+    reqFulfilled(uploadConfig);
+    expect(isGlobalLoading.value).toBe(true);
+
+    const mockErr = { config: uploadConfig, response: { status: 422 } };
+    await expect(resRejected(mockErr)).rejects.toEqual(mockErr);
+    expect(isGlobalLoading.value).toBe(false);
+    expect(activeRequests.value).toBe(0);
+
+    // Calling rejected again with same config must be idempotent
+    await expect(resRejected(mockErr)).rejects.toEqual(mockErr);
+    expect(activeRequests.value).toBe(0);
+  });
+
+  it('does not activate global loading for GET requests or skipGlobalLoading=true', () => {
+    const { isGlobalLoading } = useGlobalLoading();
+    const reqFulfilled = (apiClient.interceptors.request as any).handlers[1].fulfilled;
+
+    reqFulfilled({ method: 'get', url: '/movies', headers: {} as any });
+    expect(isGlobalLoading.value).toBe(false);
+
+    reqFulfilled({ method: 'post', url: '/auth/refresh', skipGlobalLoading: true, headers: {} as any });
+    expect(isGlobalLoading.value).toBe(false);
   });
 });

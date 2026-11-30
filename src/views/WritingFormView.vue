@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import { useWritingsStore } from '@/stores/writings';
 import { tagsApi } from '@/api/tags';
+import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import type { WritingKind, Tag } from '@/types';
 import {
   ArrowLeft,
@@ -19,6 +20,7 @@ import {
 const route = useRoute();
 const router = useRouter();
 const writingsStore = useWritingsStore();
+const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 
 const isEditing = computed(() => !!route.params.id);
 const writingId = computed(() => route.params.id as string);
@@ -80,13 +82,15 @@ function toggleTag(tagId: string) {
 }
 
 async function handleCreateTag() {
-  if (!newTagName.value.trim() || creatingTag.value) return;
+  if (!newTagName.value.trim() || creatingTag.value || isGlobalLoading.value) return;
   creatingTag.value = true;
   try {
-    const created = await tagsApi.createTag({ name: newTagName.value.trim() });
-    availableTags.value.push(created);
-    selectedTagIds.value.push(created.id);
-    newTagName.value = '';
+    await withGlobalLoading(async () => {
+      const created = await tagsApi.createTag({ name: newTagName.value.trim() });
+      availableTags.value.push(created);
+      selectedTagIds.value.push(created.id);
+      newTagName.value = '';
+    }, 'Criando tag...');
   } catch (err: any) {
     alert(err.response?.data?.message || 'Erro ao criar tag');
   } finally {
@@ -95,6 +99,7 @@ async function handleCreateTag() {
 }
 
 async function handleSubmit() {
+  if (saving.value || isGlobalLoading.value) return;
   if (!body.value.trim()) {
     error.value = 'O texto da escrita é obrigatório.';
     return;
@@ -114,13 +119,16 @@ async function handleSubmit() {
   };
 
   try {
-    if (isEditing.value) {
-      await writingsStore.updateWriting(writingId.value, payload);
-      router.push(`/escritas/${writingId.value}`);
-    } else {
-      const created = await writingsStore.createWriting(payload);
-      router.push(`/escritas/${created.id}`);
-    }
+    const loadingMsg = isEditing.value ? 'Atualizando escrita...' : 'Salvando escrita...';
+    await withGlobalLoading(async () => {
+      if (isEditing.value) {
+        await writingsStore.updateWriting(writingId.value, payload);
+        router.push(`/escritas/${writingId.value}`);
+      } else {
+        const created = await writingsStore.createWriting(payload);
+        router.push(`/escritas/${created.id}`);
+      }
+    }, loadingMsg);
   } catch (err: any) {
     error.value = err.response?.data?.message || 'Erro ao salvar escrita.';
   } finally {
