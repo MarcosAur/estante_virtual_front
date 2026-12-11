@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useBooksStore } from '@/stores/books';
 import { useMoviesStore } from '@/stores/movies';
+import { useSeriesStore } from '@/stores/series';
 import { useStatsStore } from '@/stores/stats';
 import { useSuggestionsStore } from '@/stores/suggestions';
 import { useWritingsStore } from '@/stores/writings';
@@ -13,6 +14,7 @@ import {
   LayoutDashboard,
   BookOpen,
   Film,
+  Tv,
   MessageSquareQuote,
   Feather,
   Sparkles,
@@ -27,6 +29,7 @@ import {
 const authStore = useAuthStore();
 const booksStore = useBooksStore();
 const moviesStore = useMoviesStore();
+const seriesStore = useSeriesStore();
 const statsStore = useStatsStore();
 const suggestionsStore = useSuggestionsStore();
 const writingsStore = useWritingsStore();
@@ -45,6 +48,7 @@ async function handleLogout() {
       await authStore.logout();
       booksStore.reset();
       moviesStore.reset();
+      seriesStore.reset();
       statsStore.reset();
       suggestionsStore.reset();
       writingsStore.reset();
@@ -99,6 +103,16 @@ async function handleLogout() {
               <span class="flex items-center gap-1.5">
                 <Film class="w-4 h-4 text-emerald-500" />
                 Filmes
+              </span>
+            </RouterLink>
+            <RouterLink
+              to="/series"
+              class="px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-50 dark:hover:bg-[#1e293b] transition-colors"
+              active-class="text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 font-semibold"
+            >
+              <span class="flex items-center gap-1.5">
+                <Tv class="w-4 h-4 text-emerald-500" />
+                Séries
               </span>
             </RouterLink>
             <RouterLink
@@ -221,6 +235,16 @@ async function handleLogout() {
         <span class="flex items-center gap-2">
           <Film class="w-4 h-4 text-emerald-500" />
           Filmes
+        </span>
+      </RouterLink>
+      <RouterLink
+        to="/series"
+        @click="isMobileMenuOpen = false"
+        class="block px-3 py-2 rounded-md text-base font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1e293b]"
+      >
+        <span class="flex items-center gap-2">
+          <Tv class="w-4 h-4 text-emerald-500" />
+          Séries
         </span>
       </RouterLink>
       <RouterLink

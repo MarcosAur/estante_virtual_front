@@ -5,13 +5,16 @@ import { useStatsStore } from '@/stores/stats';
 import { useBooksStore } from '@/stores/books';
 import { useAuthStore } from '@/stores/auth';
 import { moviesApi } from '@/api/movies';
+import { seriesApi } from '@/api/series';
 import { useGlobalLoading } from '@/composables/useGlobalLoading';
-import type { Movie } from '@/types';
+import type { Movie, Series } from '@/types';
 import BookCard from '@/components/BookCard.vue';
 import MovieCard from '@/components/MovieCard.vue';
+import SeriesCard from '@/components/SeriesCard.vue';
 import {
   BookOpen,
   Film,
+  Tv,
   CheckCircle,
   Star,
   Plus,
@@ -25,6 +28,7 @@ const authStore = useAuthStore();
 const { isGlobalLoading, withGlobalLoading } = useGlobalLoading();
 
 const watchingMovies = ref<Movie[]>([]);
+const watchingSeries = ref<Series[]>([]);
 const currentYear = new Date().getFullYear();
 const updatingBookId = ref<string | null>(null);
 
@@ -34,6 +38,9 @@ onMounted(async () => {
     booksStore.fetchBooks({ status: 'reading', per_page: 6 }),
     moviesApi.getMovies({ status: 'watching', per_page: 6 }).then((res) => {
       watchingMovies.value = res.data;
+    }).catch(() => {}),
+    seriesApi.getSeriesList({ status: 'watching', per_page: 6 }).then((res) => {
+      watchingSeries.value = res.data;
     }).catch(() => {}),
   ]);
 });
@@ -86,6 +93,13 @@ async function quickUpdateProgress(bookId: string, page: number) {
         >
           <Plus class="w-4 h-4" />
           Filme
+        </RouterLink>
+        <RouterLink
+          to="/series/nova"
+          class="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-500 text-white font-semibold px-3.5 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition-all"
+        >
+          <Plus class="w-4 h-4" />
+          Série
         </RouterLink>
         <RouterLink
           to="/estante"
@@ -150,14 +164,14 @@ async function quickUpdateProgress(bookId: string, page: number) {
       <!-- Total na Coleção -->
       <div class="bg-white dark:bg-[#131b2e] p-5 sm:p-6 rounded-2xl border border-[#e2e8f0] dark:border-[#1e293b] shadow-xs flex flex-col justify-between transition-colors duration-200">
         <div class="p-2.5 bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400 rounded-xl w-fit">
-          <BookOpen class="w-5 h-5" />
+          <Tv class="w-5 h-5" />
         </div>
         <div class="mt-4">
           <div class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-[#f8fafc]">
-            {{ (stats?.total_books || 0) + (stats?.total_movies || 0) }}
+            {{ stats?.episodes_watched_this_year || 0 }}
           </div>
           <div class="text-xs font-medium text-slate-500 dark:text-[#94a3b8] mt-1">
-            Total na estante ({{ stats?.total_books || 0 }} l. / {{ stats?.total_movies || 0 }} f.)
+            Eps. assistidos em {{ currentYear }} ({{ stats?.total_series || 0 }} séries)
           </div>
         </div>
       </div>
@@ -244,6 +258,42 @@ async function quickUpdateProgress(bookId: string, page: number) {
           class="inline-flex items-center gap-1.5 text-teal-600 dark:text-teal-400 font-semibold text-sm hover:underline"
         >
           Ver seu catálogo de filmes
+        </RouterLink>
+      </div>
+    </div>
+
+    <!-- Currently Watching Series ("Séries Assistindo Agora") Section -->
+    <div class="space-y-4">
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <Tv class="w-5 h-5 text-sky-500" />
+          <h2 class="text-xl font-bold text-slate-900 dark:text-[#f8fafc]">Séries em Andamento</h2>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300">
+            {{ watchingSeries.length }}
+          </span>
+        </div>
+        <RouterLink
+          to="/series?status=watching"
+          class="text-sm font-semibold text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1"
+        >
+          Ver todas
+          <ArrowRight class="w-4 h-4" />
+        </RouterLink>
+      </div>
+
+      <div v-if="watchingSeries.length > 0" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        <div v-for="item in watchingSeries" :key="item.id">
+          <SeriesCard :series="item" />
+        </div>
+      </div>
+
+      <div v-else class="bg-white dark:bg-[#131b2e] rounded-2xl p-8 border border-[#e2e8f0] dark:border-[#1e293b] text-center space-y-3 transition-colors duration-200">
+        <p class="text-slate-500 dark:text-[#94a3b8] text-sm">Nenhuma série com status "Assistindo" no momento.</p>
+        <RouterLink
+          to="/series"
+          class="inline-flex items-center gap-1.5 text-sky-600 dark:text-sky-400 font-semibold text-sm hover:underline"
+        >
+          Ver suas séries
         </RouterLink>
       </div>
     </div>

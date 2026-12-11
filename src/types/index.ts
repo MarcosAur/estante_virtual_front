@@ -9,6 +9,7 @@ export interface PaginationMeta {
 
 export type BookStatus = 'want_to_read' | 'reading' | 'read';
 export type MovieStatus = 'want_to_watch' | 'watching' | 'watched';
+export type SeriesStatus = 'want_to_watch' | 'watching' | 'watched';
 
 export interface User {
   id: number;
@@ -23,6 +24,7 @@ export interface Tag {
   color: string;
   books_count?: number;
   movies_count?: number;
+  series_count?: number;
   created_at?: string;
 }
 
@@ -58,6 +60,96 @@ export interface MovieReview {
     director: string | null;
     poster_path: string | null;
   };
+}
+
+export interface EpisodeLog {
+  id: string;
+  series_id: string;
+  season_id: string;
+  previous_episode: number;
+  current_episode: number;
+  episodes_watched: number;
+  logged_at: string;
+  created_at?: string;
+}
+
+export interface SeasonReview {
+  id: string;
+  season_id: string;
+  rating: number;
+  title: string | null;
+  body: string | null;
+  has_spoiler: boolean;
+  created_at: string;
+  updated_at: string;
+  season?: {
+    id: string;
+    season_number: number;
+    title: string | null;
+    release_year: number | null;
+    series_id: string;
+    series_title?: string | null;
+    series_director?: string | null;
+  };
+}
+
+export interface Season {
+  id: string;
+  series_id: string;
+  season_number: number;
+  title: string | null;
+  episodes_count: number;
+  release_year: number | null;
+  current_episode: number;
+  progress_percentage: number;
+  status: SeriesStatus;
+  started_at: string | null;
+  finished_at: string | null;
+  created_at?: string;
+  updated_at?: string;
+  review?: SeasonReview | null;
+  episode_logs?: EpisodeLog[];
+}
+
+export interface SeriesReview {
+  id: string;
+  series_id: string;
+  rating: number;
+  title: string | null;
+  body: string | null;
+  has_spoiler: boolean;
+  created_at: string;
+  updated_at: string;
+  series?: {
+    id: string;
+    title: string;
+    director: string | null;
+    poster_path: string | null;
+    poster_url?: string | null;
+  };
+}
+
+export interface Series {
+  id: string;
+  title: string;
+  director: string | null;
+  genre: string | null;
+  synopsis: string | null;
+  poster_path: string | null;
+  poster_url: string | null;
+  status: SeriesStatus;
+  started_at: string | null;
+  finished_at: string | null;
+  seasons_count: number;
+  total_episodes: number;
+  watched_episodes: number;
+  progress_percentage: number;
+  seasons_average_rating?: number | null;
+  created_at?: string;
+  updated_at?: string;
+  seasons?: Season[];
+  review?: SeriesReview | null;
+  tags?: Tag[];
 }
 
 export interface ReadingLog {
@@ -137,6 +229,19 @@ export interface Stats {
     want_to_watch: number;
   };
   movie_ratings_distribution?: Record<string, number>;
+
+  // Series
+  total_series?: number;
+  series_watched_this_year?: number;
+  episodes_watched_this_year?: number;
+  series_average_rating?: number;
+  series_reviews_count?: number;
+  series_status_counts?: {
+    watching: number;
+    watched: number;
+    want_to_watch: number;
+  };
+  series_ratings_distribution?: Record<string, number>;
 }
 
 export type SuggestedMediaStatus = 'suggested' | BookStatus | MovieStatus;

@@ -8,6 +8,9 @@ import BookFormView from '@/views/BookFormView.vue';
 import MovieShelfView from '@/views/MovieShelfView.vue';
 import MovieDetailView from '@/views/MovieDetailView.vue';
 import MovieFormView from '@/views/MovieFormView.vue';
+import SeriesShelfView from '@/views/SeriesShelfView.vue';
+import SeriesDetailView from '@/views/SeriesDetailView.vue';
+import SeriesFormView from '@/views/SeriesFormView.vue';
 import ReviewsView from '@/views/ReviewsView.vue';
 import SuggestionsView from '@/views/SuggestionsView.vue';
 import WritingsView from '@/views/WritingsView.vue';
@@ -84,6 +87,30 @@ const router = createRouter({
       path: '/filmes/:id/editar',
       name: 'movie-edit',
       component: MovieFormView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/series',
+      name: 'series-shelf',
+      component: SeriesShelfView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/series/nova',
+      name: 'series-create',
+      component: SeriesFormView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/series/:id',
+      name: 'series-detail',
+      component: SeriesDetailView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/series/:id/editar',
+      name: 'series-edit',
+      component: SeriesFormView,
       meta: { requiresAuth: true },
     },
     {

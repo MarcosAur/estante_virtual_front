@@ -7,10 +7,12 @@ const props = withDefaults(
     total: number;
     showLabel?: boolean;
     color?: string;
+    unit?: string;
   }>(),
   {
     showLabel: true,
     color: 'bg-emerald-500',
+    unit: 'págs',
   }
 );
 
@@ -30,7 +32,7 @@ const percentage = computed(() => {
       ></div>
     </div>
     <div v-if="showLabel" class="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400 mt-1">
-      <span>{{ current }} de {{ total }} págs</span>
+      <span>{{ current }} de {{ total }} {{ unit }}</span>
       <span class="font-medium text-slate-700 dark:text-slate-300">{{ percentage }}%</span>
     </div>
   </div>

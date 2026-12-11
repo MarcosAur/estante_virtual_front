@@ -3,14 +3,15 @@ import { ref, onMounted, computed, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { reviewsApi } from '@/api/reviews';
 import { movieReviewsApi } from '@/api/movieReviews';
-import type { Review, MovieReview, PaginationMeta } from '@/types';
+import { seriesReviewsApi } from '@/api/seriesReviews';
+import type { Review, MovieReview, SeriesReview, SeasonReview, PaginationMeta } from '@/types';
 import StarRating from '@/components/StarRating.vue';
 import RichTextViewer from '@/components/RichTextViewer.vue';
 import PaginationControls from '@/components/PaginationControls.vue';
-import { Star, AlertTriangle, ArrowRight, BookOpen, Film, Eye, EyeOff } from 'lucide-vue-next';
+import { Star, AlertTriangle, ArrowRight, BookOpen, Film, Tv, Eye, EyeOff } from 'lucide-vue-next';
 
 type CombinedReview = {
-  type: 'book' | 'movie';
+  type: 'book' | 'movie' | 'series' | 'season';
   id: string;
   rating: number;
   title: string | null;
@@ -24,7 +25,9 @@ type CombinedReview = {
 
 const bookReviews = ref<Review[]>([]);
 const movieReviews = ref<MovieReview[]>([]);
-const activeFilter = ref<'all' | 'books' | 'movies'>('all');
+const seriesReviews = ref<SeriesReview[]>([]);
+const seasonReviews = ref<SeasonReview[]>([]);
+const activeFilter = ref<'all' | 'books' | 'movies' | 'series'>('all');
 const loading = ref(false);
 const revealedSpoilers = ref<Record<string, boolean>>({});
 
@@ -43,12 +46,16 @@ watch(activeFilter, () => {
 onMounted(async () => {
   loading.value = true;
   try {
-    const [bRes, mRes] = await Promise.all([
+    const [bRes, mRes, srRes, ssRes] = await Promise.all([
       reviewsApi.getReviews({ per_page: 100 }).catch(() => ({ data: [] })),
       movieReviewsApi.getReviews({ per_page: 100 }).catch(() => ({ data: [] })),
+      seriesReviewsApi.getReviews({ per_page: 100 }).catch(() => ({ data: [] })),
+      seriesReviewsApi.getSeasonReviews({ per_page: 100 }).catch(() => ({ data: [] })),
     ]);
     bookReviews.value = bRes.data || [];
     movieReviews.value = mRes.data || [];
+    seriesReviews.value = srRes.data || [];
+    seasonReviews.value = ssRes.data || [];
   } finally {
     loading.value = false;
   }
@@ -87,6 +94,41 @@ const combinedReviews = computed<CombinedReview[]>(() => {
         targetId: r.movie?.id || r.movie_id,
         targetTitle: r.movie?.title || 'Filme',
         targetSubtitle: r.movie?.director,
+      });
+    });
+  }
+
+  if (activeFilter.value === 'all' || activeFilter.value === 'series') {
+    seriesReviews.value.forEach((r) => {
+      list.push({
+        type: 'series',
+        id: `series-${r.id}`,
+        rating: r.rating,
+        title: r.title,
+        body: r.body,
+        has_spoiler: r.has_spoiler,
+        created_at: r.created_at,
+        targetId: r.series?.id || r.series_id,
+        targetTitle: r.series?.title || 'Série',
+        targetSubtitle: r.series?.director,
+      });
+    });
+
+    seasonReviews.value.forEach((r) => {
+      const seasonLabel = r.season
+        ? `Temporada ${r.season.season_number}${r.season.title ? ` — ${r.season.title}` : ''}`
+        : 'Temporada';
+      list.push({
+        type: 'season',
+        id: `season-${r.id}`,
+        rating: r.rating,
+        title: r.title,
+        body: r.body,
+        has_spoiler: r.has_spoiler,
+        created_at: r.created_at,
+        targetId: r.season?.series_id || '',
+        targetTitle: r.season?.series_title || 'Série',
+        targetSubtitle: seasonLabel,
       });
     });
   }
@@ -135,19 +177,19 @@ function handlePerPageChange(newPerPage: number) {
           Minhas Resenhas
         </h1>
         <p class="text-sm text-slate-500 dark:text-[#94a3b8]">
-          Todas as suas impressões e avaliações de livros e filmes
+          Todas as suas impressões e avaliações de livros, filmes e séries
         </p>
       </div>
 
       <!-- Filter tabs -->
-      <div class="flex items-center gap-1.5 p-1 bg-white dark:bg-[#131b2e] rounded-xl border border-slate-200 dark:border-[#1e293b] text-xs font-semibold">
+      <div class="flex flex-wrap items-center gap-1.5 p-1 bg-white dark:bg-[#131b2e] rounded-xl border border-slate-200 dark:border-[#1e293b] text-xs font-semibold">
         <button
           type="button"
           @click="activeFilter = 'all'"
           :class="activeFilter === 'all' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600'"
           class="px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
         >
-          Todas ({{ bookReviews.length + movieReviews.length }})
+          Todas ({{ bookReviews.length + movieReviews.length + seriesReviews.length + seasonReviews.length }})
         </button>
         <button
           type="button"
@@ -166,6 +208,15 @@ function handlePerPageChange(newPerPage: number) {
         >
           <Film class="w-3.5 h-3.5" />
           Filmes ({{ movieReviews.length }})
+        </button>
+        <button
+          type="button"
+          @click="activeFilter = 'series'"
+          :class="activeFilter === 'series' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600'"
+          class="px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5"
+        >
+          <Tv class="w-3.5 h-3.5" />
+          Séries ({{ seriesReviews.length + seasonReviews.length }})
         </button>
       </div>
     </div>
@@ -192,12 +243,23 @@ function handlePerPageChange(newPerPage: number) {
                     :class="
                       review.type === 'book'
                         ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                        : 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
+                        : review.type === 'movie'
+                          ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
+                          : 'bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300'
                     "
                   >
                     <BookOpen v-if="review.type === 'book'" class="w-3 h-3" />
-                    <Film v-else class="w-3 h-3" />
-                    {{ review.type === 'book' ? 'Livro' : 'Filme' }}
+                    <Film v-else-if="review.type === 'movie'" class="w-3 h-3" />
+                    <Tv v-else class="w-3 h-3" />
+                    {{
+                      review.type === 'book'
+                        ? 'Livro'
+                        : review.type === 'movie'
+                          ? 'Filme'
+                          : review.type === 'season'
+                            ? 'Temporada'
+                            : 'Série'
+                    }}
                   </span>
                   <span class="text-xs text-slate-400">
                     {{ new Date(review.created_at).toLocaleDateString('pt-BR') }}
@@ -205,7 +267,13 @@ function handlePerPageChange(newPerPage: number) {
                 </div>
 
                 <RouterLink
-                  :to="review.type === 'book' ? `/livros/${review.targetId}` : `/filmes/${review.targetId}`"
+                  :to="
+                    review.type === 'book'
+                      ? `/livros/${review.targetId}`
+                      : review.type === 'movie'
+                        ? `/filmes/${review.targetId}`
+                        : `/series/${review.targetId}`
+                  "
                   class="block text-base font-bold text-slate-900 dark:text-[#f8fafc] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors mt-1"
                 >
                   {{ review.targetTitle }}
@@ -265,7 +333,13 @@ function handlePerPageChange(newPerPage: number) {
           <!-- Bottom link -->
           <div class="pt-2 border-t border-slate-100 dark:border-[#1e293b] flex items-center justify-end">
             <RouterLink
-              :to="review.type === 'book' ? `/livros/${review.targetId}` : `/filmes/${review.targetId}`"
+              :to="
+                review.type === 'book'
+                  ? `/livros/${review.targetId}`
+                  : review.type === 'movie'
+                    ? `/filmes/${review.targetId}`
+                    : `/series/${review.targetId}`
+              "
               class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
             >
               Ver detalhes

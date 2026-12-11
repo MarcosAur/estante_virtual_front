@@ -12,6 +12,12 @@ vi.mock('@/api/movies', () => ({
   },
 }));
 
+vi.mock('@/api/series', () => ({
+  seriesApi: {
+    getSeriesList: vi.fn().mockResolvedValue({ data: [] }),
+  },
+}));
+
 describe('DashboardView.vue', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
@@ -52,6 +58,7 @@ describe('DashboardView.vue', () => {
           },
           BookCard: true,
           MovieCard: true,
+          SeriesCard: true,
         },
       },
     });
@@ -102,6 +109,7 @@ describe('DashboardView.vue', () => {
           },
           BookCard: true,
           MovieCard: true,
+          SeriesCard: true,
         },
       },
     });
