@@ -99,6 +99,7 @@ describe('MovieDetailView - Rating without review text', () => {
       title: undefined,
       body: null,
       has_spoiler: false,
+      is_public: false,
     });
   });
 
@@ -170,6 +171,41 @@ describe('MovieDetailView - Rating without review text', () => {
       title: undefined,
       body: 'Um filme espetacular com excelente trilha sonora.',
       has_spoiler: false,
+      is_public: false,
     });
+  });
+
+  it('sends is_public true when the review is marked as Público', async () => {
+    const store = useMoviesStore();
+    store.currentMovie = { ...baseMovie };
+    vi.spyOn(store, 'fetchMovie').mockResolvedValue({ ...baseMovie });
+
+    const wrapper = mount(MovieDetailView, {
+      global: {
+        stubs: {
+          RouterLink: { template: '<a><slot /></a>' },
+          StarRating: { props: ['modelValue'], template: '<div />' },
+          RichTextEditor: true,
+          RichTextViewer: true,
+          AuthImage: true,
+        },
+      },
+    });
+
+    await flushPromises();
+
+    // Padrão: privado
+    expect(wrapper.find('[data-testid="visibility-private"]').attributes('aria-checked')).toBe('true');
+
+    await wrapper.find('[data-testid="visibility-public"]').trigger('click');
+    expect(wrapper.find('[data-testid="visibility-public"]').attributes('aria-checked')).toBe('true');
+
+    await wrapper.find('[data-testid="btn-save-review"]').trigger('click');
+    await flushPromises();
+
+    expect(movieReviewsApi.saveMovieReview).toHaveBeenCalledWith(
+      'movie-123',
+      expect.objectContaining({ is_public: true })
+    );
   });
 });

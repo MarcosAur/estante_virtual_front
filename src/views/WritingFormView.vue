@@ -4,6 +4,7 @@ import { useRoute, useRouter, RouterLink } from 'vue-router';
 import { useWritingsStore } from '@/stores/writings';
 import { tagsApi } from '@/api/tags';
 import { useGlobalLoading } from '@/composables/useGlobalLoading';
+import VisibilityToggle from '@/components/VisibilityToggle.vue';
 import type { WritingKind, Tag } from '@/types';
 import {
   ArrowLeft,
@@ -32,6 +33,7 @@ const body = ref('');
 const entryDate = ref(new Date().toISOString().split('T')[0]);
 const sourceLabel = ref('');
 const mood = ref('');
+const isPublic = ref(false);
 const selectedTagIds = ref<string[]>([]);
 
 // Tags state
@@ -64,6 +66,7 @@ onMounted(async () => {
         entryDate.value = entry.entry_date;
         sourceLabel.value = entry.source_label || '';
         mood.value = entry.mood || '';
+        isPublic.value = entry.is_public ?? false;
         selectedTagIds.value = entry.tags?.map((t) => t.id) || [];
       }
     } catch {
@@ -115,6 +118,7 @@ async function handleSubmit() {
     entry_date: entryDate.value,
     source_label: sourceLabel.value.trim() || null,
     mood: mood.value.trim() || null,
+    is_public: isPublic.value,
     tag_ids: selectedTagIds.value,
   };
 
@@ -294,6 +298,9 @@ async function handleSubmit() {
             class="w-full px-3.5 py-3 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-[#31394d] bg-white dark:bg-[#131b2e] text-slate-900 dark:text-[#f8fafc] focus:ring-2 focus:ring-emerald-500 focus:outline-none placeholder-slate-400 leading-relaxed font-sans"
           ></textarea>
         </div>
+
+        <!-- Visibilidade: privado (só você) ou público (Comunidade) -->
+        <VisibilityToggle v-model="isPublic" />
 
         <!-- Tags -->
         <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-[#1e293b]">

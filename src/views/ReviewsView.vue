@@ -8,6 +8,7 @@ import type { Review, MovieReview, SeriesReview, SeasonReview, PaginationMeta } 
 import StarRating from '@/components/StarRating.vue';
 import RichTextViewer from '@/components/RichTextViewer.vue';
 import PaginationControls from '@/components/PaginationControls.vue';
+import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import { Star, AlertTriangle, ArrowRight, BookOpen, Film, Tv, Eye, EyeOff } from 'lucide-vue-next';
 
 type CombinedReview = {
@@ -17,6 +18,7 @@ type CombinedReview = {
   title: string | null;
   body: string | null;
   has_spoiler: boolean;
+  is_public: boolean;
   created_at: string;
   targetId: string;
   targetTitle: string;
@@ -73,6 +75,7 @@ const combinedReviews = computed<CombinedReview[]>(() => {
         title: r.title,
         body: r.body,
         has_spoiler: r.has_spoiler,
+        is_public: r.is_public ?? false,
         created_at: r.created_at,
         targetId: r.book?.id || r.book_id,
         targetTitle: r.book?.title || 'Livro',
@@ -90,6 +93,7 @@ const combinedReviews = computed<CombinedReview[]>(() => {
         title: r.title,
         body: r.body,
         has_spoiler: r.has_spoiler,
+        is_public: r.is_public ?? false,
         created_at: r.created_at,
         targetId: r.movie?.id || r.movie_id,
         targetTitle: r.movie?.title || 'Filme',
@@ -107,6 +111,7 @@ const combinedReviews = computed<CombinedReview[]>(() => {
         title: r.title,
         body: r.body,
         has_spoiler: r.has_spoiler,
+        is_public: r.is_public ?? false,
         created_at: r.created_at,
         targetId: r.series?.id || r.series_id,
         targetTitle: r.series?.title || 'Série',
@@ -125,6 +130,7 @@ const combinedReviews = computed<CombinedReview[]>(() => {
         title: r.title,
         body: r.body,
         has_spoiler: r.has_spoiler,
+        is_public: r.is_public ?? false,
         created_at: r.created_at,
         targetId: r.season?.series_id || '',
         targetTitle: r.season?.series_title || 'Série',
@@ -264,6 +270,7 @@ function handlePerPageChange(newPerPage: number) {
                   <span class="text-xs text-slate-400">
                     {{ new Date(review.created_at).toLocaleDateString('pt-BR') }}
                   </span>
+                  <VisibilityBadge v-if="review.is_public" :is-public="true" />
                 </div>
 
                 <RouterLink

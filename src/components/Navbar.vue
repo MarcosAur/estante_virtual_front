@@ -17,6 +17,7 @@ import {
   Tv,
   MessageSquareQuote,
   Feather,
+  Users,
   Sparkles,
   User,
   LogOut,
@@ -133,6 +134,16 @@ async function handleLogout() {
               <span class="flex items-center gap-1.5">
                 <Feather class="w-4 h-4 text-emerald-500" />
                 Escritas
+              </span>
+            </RouterLink>
+            <RouterLink
+              to="/comunidade"
+              class="px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-50 dark:hover:bg-[#1e293b] transition-colors"
+              active-class="text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 font-semibold"
+            >
+              <span class="flex items-center gap-1.5">
+                <Users class="w-4 h-4 text-emerald-500" />
+                Comunidade
               </span>
             </RouterLink>
             <RouterLink
@@ -265,6 +276,16 @@ async function handleLogout() {
         <span class="flex items-center gap-2">
           <Feather class="w-4 h-4 text-emerald-500" />
           Escritas
+        </span>
+      </RouterLink>
+      <RouterLink
+        to="/comunidade"
+        @click="isMobileMenuOpen = false"
+        class="block px-3 py-2 rounded-md text-base font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1e293b]"
+      >
+        <span class="flex items-center gap-2">
+          <Users class="w-4 h-4 text-emerald-500" />
+          Comunidade
         </span>
       </RouterLink>
       <RouterLink

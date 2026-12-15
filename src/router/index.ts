@@ -16,6 +16,7 @@ import SuggestionsView from '@/views/SuggestionsView.vue';
 import WritingsView from '@/views/WritingsView.vue';
 import WritingFormView from '@/views/WritingFormView.vue';
 import WritingDetailView from '@/views/WritingDetailView.vue';
+import CommunityView from '@/views/CommunityView.vue';
 import ProfileView from '@/views/ProfileView.vue';
 import LoginView from '@/views/LoginView.vue';
 import RegisterView from '@/views/RegisterView.vue';
@@ -123,6 +124,12 @@ const router = createRouter({
       path: '/sugestoes',
       name: 'suggestions',
       component: SuggestionsView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/comunidade',
+      name: 'community',
+      component: CommunityView,
       meta: { requiresAuth: true },
     },
     {

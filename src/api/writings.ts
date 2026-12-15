@@ -19,6 +19,7 @@ export interface WritingPayload {
   entry_date: string;
   source_label?: string | null;
   mood?: string | null;
+  is_public?: boolean;
   tag_ids?: string[];
 }
 

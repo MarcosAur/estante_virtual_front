@@ -131,6 +131,7 @@ describe('SeriesDetailView.vue', () => {
       title: undefined,
       body: null,
       has_spoiler: false,
+      is_public: false,
     });
   });
 

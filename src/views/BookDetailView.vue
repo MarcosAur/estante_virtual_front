@@ -10,6 +10,8 @@ import ReadingTimeline from '@/components/ReadingTimeline.vue';
 import AuthImage from '@/components/AuthImage.vue';
 import RichTextEditor from '@/components/RichTextEditor.vue';
 import RichTextViewer from '@/components/RichTextViewer.vue';
+import VisibilityToggle from '@/components/VisibilityToggle.vue';
+import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import DetailLoadingState from '@/components/DetailLoadingState.vue';
 import type { BookStatus } from '@/types';
 import {
@@ -44,6 +46,7 @@ const reviewRating = ref(5.0);
 const reviewTitle = ref('');
 const reviewBody = ref('');
 const reviewSpoiler = ref(false);
+const reviewPublic = ref(false);
 const savingReview = ref(false);
 const deletingReview = ref(false);
 const showSpoiler = ref(false);
@@ -74,6 +77,7 @@ async function loadBook() {
       reviewTitle.value = loaded.review.title || '';
       reviewBody.value = loaded.review.body;
       reviewSpoiler.value = loaded.review.has_spoiler;
+      reviewPublic.value = loaded.review.is_public ?? false;
     }
   }
 }
@@ -163,6 +167,7 @@ async function handleSaveReview() {
         title: reviewTitle.value || undefined,
         body: reviewBody.value,
         has_spoiler: reviewSpoiler.value,
+        is_public: reviewPublic.value,
       });
       isWritingReview.value = false;
       await loadBook();
@@ -497,6 +502,8 @@ async function handleDeleteBook() {
             </label>
           </div>
 
+          <VisibilityToggle v-model="reviewPublic" />
+
           <div class="flex justify-end gap-2 pt-2">
             <button
               v-if="book.review"
@@ -520,6 +527,7 @@ async function handleDeleteBook() {
         <div v-else-if="book.review" class="space-y-4">
           <div class="flex items-center gap-3">
             <StarRating :model-value="book.review.rating" readonly size="md" />
+            <VisibilityBadge :is-public="book.review.is_public" />
             <span
               v-if="book.review.has_spoiler"
               class="px-2 py-0.5 text-[11px] font-semibold rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 flex items-center gap-1"
