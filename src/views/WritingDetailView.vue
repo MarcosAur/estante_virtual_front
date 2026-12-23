@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import { useWritingsStore } from '@/stores/writings';
 import DetailLoadingState from '@/components/DetailLoadingState.vue';
+import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import type { WritingKind } from '@/types';
 import {
@@ -156,6 +157,8 @@ async function handleDelete() {
           >
             Sentimento: {{ entry.mood }}
           </span>
+
+          <VisibilityBadge :is-public="entry.is_public" />
         </div>
 
         <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-[#94a3b8] font-medium">

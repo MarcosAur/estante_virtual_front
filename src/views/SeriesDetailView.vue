@@ -10,6 +10,8 @@ import EpisodeTimeline from '@/components/EpisodeTimeline.vue';
 import AuthImage from '@/components/AuthImage.vue';
 import RichTextEditor from '@/components/RichTextEditor.vue';
 import RichTextViewer from '@/components/RichTextViewer.vue';
+import VisibilityToggle from '@/components/VisibilityToggle.vue';
+import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import DetailLoadingState from '@/components/DetailLoadingState.vue';
 import type { Season, SeriesStatus } from '@/types';
 import {
@@ -63,6 +65,7 @@ const seasonReviewRating = ref(5.0);
 const seasonReviewTitle = ref('');
 const seasonReviewBody = ref('');
 const seasonReviewSpoiler = ref(false);
+const seasonReviewPublic = ref(false);
 const savingSeasonReview = ref(false);
 const revealedSeasonSpoilers = ref<Record<string, boolean>>({});
 
@@ -72,6 +75,7 @@ const reviewRating = ref(5.0);
 const reviewTitle = ref('');
 const reviewBody = ref('');
 const reviewSpoiler = ref(false);
+const reviewPublic = ref(false);
 const savingReview = ref(false);
 const deletingReview = ref(false);
 const showSpoiler = ref(false);
@@ -93,11 +97,13 @@ async function loadSeries() {
     reviewTitle.value = loaded.review.title || '';
     reviewBody.value = loaded.review.body || '';
     reviewSpoiler.value = loaded.review.has_spoiler;
+    reviewPublic.value = loaded.review.is_public ?? false;
   } else {
     reviewRating.value = 5.0;
     reviewTitle.value = '';
     reviewBody.value = '';
     reviewSpoiler.value = false;
+    reviewPublic.value = false;
   }
 }
 
@@ -227,11 +233,13 @@ function openSeasonReviewForm(season: Season) {
     seasonReviewTitle.value = season.review.title || '';
     seasonReviewBody.value = season.review.body || '';
     seasonReviewSpoiler.value = season.review.has_spoiler;
+    seasonReviewPublic.value = season.review.is_public ?? false;
   } else {
     seasonReviewRating.value = 5.0;
     seasonReviewTitle.value = '';
     seasonReviewBody.value = '';
     seasonReviewSpoiler.value = false;
+    seasonReviewPublic.value = false;
   }
 }
 
@@ -245,6 +253,7 @@ async function handleSaveSeasonReview(season: Season) {
         title: seasonReviewTitle.value || undefined,
         body: seasonReviewBody.value.trim() || null,
         has_spoiler: seasonReviewSpoiler.value,
+        is_public: seasonReviewPublic.value,
       });
       expandedReviewSeasonId.value = null;
       await loadSeries();
@@ -311,6 +320,7 @@ async function handleSaveReview() {
         title: reviewTitle.value || undefined,
         body: reviewBody.value.trim() || null,
         has_spoiler: reviewSpoiler.value,
+        is_public: reviewPublic.value,
       });
       isWritingReview.value = false;
       await loadSeries();
@@ -780,6 +790,7 @@ function getSeasonStatusBadge(status: SeriesStatus) {
                   <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
                     Resenha da Temporada {{ season.season_number }}
                   </span>
+                  <VisibilityBadge :is-public="season.review.is_public" />
                   <span
                     v-if="season.review.has_spoiler"
                     class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 flex items-center gap-1"
@@ -865,6 +876,8 @@ function getSeasonStatusBadge(status: SeriesStatus) {
                   :rows="3"
                 />
               </div>
+
+              <VisibilityToggle v-model="seasonReviewPublic" />
 
               <div class="flex items-center justify-between">
                 <label class="text-xs text-slate-700 dark:text-slate-300 flex items-center gap-1.5 cursor-pointer">
@@ -982,6 +995,8 @@ function getSeasonStatusBadge(status: SeriesStatus) {
             </label>
           </div>
 
+          <VisibilityToggle v-model="reviewPublic" />
+
           <div class="flex justify-end gap-2 pt-2">
             <button
               v-if="series.review"
@@ -1005,6 +1020,7 @@ function getSeasonStatusBadge(status: SeriesStatus) {
         <div v-else-if="series.review" class="space-y-4">
           <div class="flex items-center gap-3">
             <StarRating :model-value="series.review.rating" readonly size="md" />
+            <VisibilityBadge :is-public="series.review.is_public" />
             <span
               v-if="series.review.has_spoiler"
               class="px-2 py-0.5 text-[11px] font-semibold rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 flex items-center gap-1"

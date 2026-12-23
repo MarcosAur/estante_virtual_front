@@ -8,6 +8,8 @@ import StarRating from '@/components/StarRating.vue';
 import AuthImage from '@/components/AuthImage.vue';
 import RichTextEditor from '@/components/RichTextEditor.vue';
 import RichTextViewer from '@/components/RichTextViewer.vue';
+import VisibilityToggle from '@/components/VisibilityToggle.vue';
+import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import DetailLoadingState from '@/components/DetailLoadingState.vue';
 import type { MovieStatus } from '@/types';
 import {
@@ -41,6 +43,7 @@ const reviewRating = ref(5.0);
 const reviewTitle = ref('');
 const reviewBody = ref('');
 const reviewSpoiler = ref(false);
+const reviewPublic = ref(false);
 const savingReview = ref(false);
 const deletingReview = ref(false);
 const showSpoiler = ref(false);
@@ -70,6 +73,7 @@ async function loadMovie() {
       reviewTitle.value = loaded.review.title || '';
       reviewBody.value = loaded.review.body || '';
       reviewSpoiler.value = loaded.review.has_spoiler;
+      reviewPublic.value = loaded.review.is_public ?? false;
     }
   }
 }
@@ -144,6 +148,7 @@ async function handleSaveReview() {
         title: reviewTitle.value.trim() || undefined,
         body: reviewBody.value.trim() ? reviewBody.value.trim() : null,
         has_spoiler: reviewSpoiler.value,
+        is_public: reviewPublic.value,
       });
       isWritingReview.value = false;
       await loadMovie();
@@ -390,6 +395,7 @@ const formattedRuntime = computed(() => {
             <span class="text-lg font-bold text-slate-900 dark:text-[#f8fafc]">
               {{ movie.review.rating.toFixed(1) }} <span class="text-sm font-normal text-slate-400">/ 5.0</span>
             </span>
+            <VisibilityBadge :is-public="movie.review.is_public" />
             <span
               v-if="movie.review.has_spoiler"
               class="ml-auto px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400 border border-amber-200 dark:border-amber-800/40"
@@ -483,6 +489,8 @@ const formattedRuntime = computed(() => {
               Esta resenha contém revelações importantes do filme (Spoilers)
             </label>
           </div>
+
+          <VisibilityToggle v-model="reviewPublic" />
 
           <!-- Form actions -->
           <div class="flex items-center gap-3 pt-2">

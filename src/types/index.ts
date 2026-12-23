@@ -35,6 +35,8 @@ export interface Review {
   title: string | null;
   body: string;
   has_spoiler: boolean;
+  is_public?: boolean;
+  published_at?: string | null;
   created_at: string;
   updated_at: string;
   book?: {
@@ -52,6 +54,8 @@ export interface MovieReview {
   title: string | null;
   body: string | null;
   has_spoiler: boolean;
+  is_public?: boolean;
+  published_at?: string | null;
   created_at: string;
   updated_at: string;
   movie?: {
@@ -80,6 +84,8 @@ export interface SeasonReview {
   title: string | null;
   body: string | null;
   has_spoiler: boolean;
+  is_public?: boolean;
+  published_at?: string | null;
   created_at: string;
   updated_at: string;
   season?: {
@@ -118,6 +124,8 @@ export interface SeriesReview {
   title: string | null;
   body: string | null;
   has_spoiler: boolean;
+  is_public?: boolean;
+  published_at?: string | null;
   created_at: string;
   updated_at: string;
   series?: {
@@ -291,6 +299,8 @@ export interface WritingEntry {
   entry_date: string;
   source_label: string | null;
   mood: string | null;
+  is_public?: boolean;
+  published_at?: string | null;
   created_at: string;
   updated_at: string;
   tags?: Tag[];
@@ -302,4 +312,47 @@ export interface WritingSummary {
   entries_this_month: number;
   current_streak: number;
   longest_streak: number;
+}
+
+// ---------------------------------------------------------------------------
+// Comunidade (posts públicos de todos os usuários)
+// ---------------------------------------------------------------------------
+
+export type FeedItemType = 'writing' | 'book_review' | 'movie_review' | 'series_review' | 'season_review';
+
+export type FeedFilter = 'all' | 'writings' | 'reviews';
+
+export interface FeedItem {
+  id: string;
+  type: FeedItemType;
+  title: string | null;
+  body: string | null;
+  published_at: string | null;
+  author: {
+    id: number | null;
+    name: string;
+  };
+  is_mine: boolean;
+  rating: number | null;
+  has_spoiler: boolean;
+  subject: {
+    title: string | null;
+    subtitle: string | null;
+  } | null;
+  writing: {
+    kind: WritingKind;
+    mood: string | null;
+    source_label: string | null;
+    entry_date: string | null;
+  } | null;
+}
+
+export interface FeedResponse {
+  data: FeedItem[];
+  meta: {
+    current_page: number;
+    per_page: number;
+    total: number;
+    last_page: number;
+  };
 }

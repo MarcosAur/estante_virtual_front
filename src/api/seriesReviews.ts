@@ -14,7 +14,7 @@ export const seriesReviewsApi = {
 
   async saveSeriesReview(
     seriesId: string,
-    data: { rating: number; title?: string; body?: string | null; has_spoiler?: boolean }
+    data: { rating: number; title?: string; body?: string | null; has_spoiler?: boolean; is_public?: boolean }
   ) {
     const res = await apiClient.post<{ data: SeriesReview }>(`/series/${seriesId}/review`, data);
     return res.data.data;
@@ -39,7 +39,7 @@ export const seriesReviewsApi = {
   async saveSeasonReview(
     seriesId: string,
     seasonId: string,
-    data: { rating: number; title?: string; body?: string | null; has_spoiler?: boolean }
+    data: { rating: number; title?: string; body?: string | null; has_spoiler?: boolean; is_public?: boolean }
   ) {
     const res = await apiClient.post<{ data: SeasonReview }>(`/series/${seriesId}/seasons/${seasonId}/review`, data);
     return res.data.data;

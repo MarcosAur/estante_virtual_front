@@ -12,7 +12,7 @@ export const reviewsApi = {
     return res.data.data;
   },
 
-  async saveBookReview(bookId: string, data: { rating: number; title?: string; body: string; has_spoiler?: boolean }) {
+  async saveBookReview(bookId: string, data: { rating: number; title?: string; body: string; has_spoiler?: boolean; is_public?: boolean }) {
     const res = await apiClient.post<{ data: Review }>(`/books/${bookId}/review`, data);
     return res.data.data;
   },

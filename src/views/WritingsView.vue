@@ -6,6 +6,7 @@ import { useGlobalLoading } from '@/composables/useGlobalLoading';
 import type { WritingEntry, WritingKind } from '@/types';
 import DataTable, { type Column } from '@/components/DataTable.vue';
 import PaginationControls from '@/components/PaginationControls.vue';
+import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import {
   PenLine,
   Plus,
@@ -385,6 +386,8 @@ function formatDate(dateStr: string) {
                   <Calendar class="w-3 h-3" />
                   {{ formatDate(entry.entry_date) }}
                 </span>
+
+                <VisibilityBadge v-if="entry.is_public" :is-public="true" />
               </div>
 
               <RouterLink
